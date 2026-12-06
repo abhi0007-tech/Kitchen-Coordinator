@@ -3,6 +3,7 @@
 **Live demo: pending Render publication.**
 Target: Render Free (React/FastAPI) + Neon Free (PostgreSQL).
 [Render deployment instructions](docs/render-deployment.md).
+[Deploy this repository to Render](https://render.com/deploy?repo=https://github.com/abhi0007-tech/Kitchen-Coordinator).
 Verified local app: [http://127.0.0.1:5173](http://127.0.0.1:5173).
 [80-second walkthrough: shot list and narration](docs/reviewer-walkthrough.md)
 — recording pending.
@@ -121,6 +122,13 @@ Existing work and saved local plans are preserved.
 - **HTTP reviewer smoke passed** directly (8001), through Vite (5173), and through
   the built deployment container (8002). The container also migrated a fresh
   disposable PostgreSQL database and served the frontend and API together.
+- **Neon cloud database verified** at migration head `46c0f55abcde` (22 tables).
+  The local app connected to Neon over TLS and passed the full HTTP reviewer
+  journey on scenario dates **2026-12-11 / 2026-12-12**: preview/confirm/retry,
+  600 g dal / 900 g rice, rice purchase 250 g → 100 g, refresh, both roles and
+  independent-session isolation. An initial database error was followed by a
+  successful full rerun with a longer diagnostic HTTP timeout. This verifies
+  Neon-backed behavior; the public Render service remains unpublished.
 - **Docker image built**. Five Rancher resources rendered with the intended
   image, namespace, Secret reference and persistent volume. They have **not**
   been applied to a Rancher cluster.

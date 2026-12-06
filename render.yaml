@@ -6,6 +6,7 @@ services:
     runtime: docker
     plan: free
     region: ohio
+    autoDeployTrigger: off
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /api/health

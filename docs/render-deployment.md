@@ -10,7 +10,19 @@ Docker database settings in the root `.env` are preserved. The URL uses the
 `postgresql+psycopg://` scheme, with the supplied TLS parameters retained. Never
 commit a real connection string to this file, `render.yaml`, or frontend code.
 
+Verified: TLS database access, migration head `46c0f55abcde`, 22 application
+tables, and the complete reviewer HTTP smoke using a local app connected to
+Neon. The smoke confirmed both role views, the 12-to-10 diner edit, rice purchase
+250 g to 100 g, refresh, and cross-session isolation. Model mode was the labelled
+offline demo. The hosted Render URL still requires creation and verification.
+
 ## Publish
+
+The source is published at
+[abhi0007-tech/Kitchen-Coordinator](https://github.com/abhi0007-tech/Kitchen-Coordinator).
+Use [Deploy to Render](https://render.com/deploy?repo=https://github.com/abhi0007-tech/Kitchen-Coordinator)
+to open this repository's Blueprint directly. Confirm Free and supply the private
+database URL. Automatic deploys are off; deploy later code updates explicitly.
 
 1. Create an empty private GitHub repository for Kitchen Coordinator. Give the
    connected GitHub app and Render access to that specific repository.
