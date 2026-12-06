@@ -1,0 +1,71 @@
+"""Real PostgreSQL integration tests in a disposable, uniquely named schema.
+
+Never create/drop application tables in public or modify the local demo data.
+Each test uses an outer transaction; endpoint commits release only savepoints.
+"""
+
+from pathlib import Path
+from uuid import uuid4
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+from sqlalchemy.schema import CreateSchema, DropSchema
+
+from app.database import engine, get_db
+from app.main import app
+from app.seed import DEMO_PASSWORD, seed_demo
+
+
+@pytest.fixture(scope="session")
+def test_engine():
+    schema = f"kc_test_{uuid4().hex}"
+    with engine.begin() as connection:
+        connection.execute(CreateSchema(schema))
+    isolated = create_engine(engine.url, connect_args={"options": f"-csearch_path={schema}", "connect_timeout": 3})
+    try:
+        config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+        with isolated.begin() as connection:
+            config.attributes["connection"] = connection
+            command.upgrade(config, "head")
+            # Exercise the reverse migration only inside this fresh test schema.
+            command.downgrade(config, "base")
+            command.upgrade(config, "head")
+        with Session(isolated) as db:
+            seed_demo(db)
+        yield isolated
+    finally:
+        isolated.dispose()
+        assert schema.startswith("kc_test_") and len(schema) == 40
+        with engine.begin() as connection:
+            connection.execute(DropSchema(schema, cascade=True))
+
+
+@pytest.fixture
+def database(test_engine):
+    with test_engine.connect() as connection:
+        transaction = connection.begin()
+        def dependency():
+            with Session(connection, join_transaction_mode="create_savepoint") as db:
+                yield db
+        app.dependency_overrides[get_db] = dependency
+        try:
+            yield connection
+        finally:
+            app.dependency_overrides.clear()
+            transaction.rollback()
+
+
+@pytest.fixture
+def clients(database):
+    with TestClient(app) as household, TestClient(app) as cook, TestClient(app) as other:
+        clients = {"household": household, "cook": cook, "other": other}
+        for account, client in clients.items():
+            response = client.post("/api/auth/login", json={"email": f"{account}@kitchen.demo", "password": DEMO_PASSWORD})
+            assert response.status_code == 200, response.text
+            client.household_id = response.json()["households"][0]["id"]
+            client.test_connection = database
+        yield clients

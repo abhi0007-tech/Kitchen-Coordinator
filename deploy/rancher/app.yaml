@@ -1,0 +1,84 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kitchen-coordinator
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kitchen-coordinator
+  template:
+    metadata:
+      labels:
+        app: kitchen-coordinator
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: kitchen
+          image: kitchen-coordinator:phase7
+          ports:
+            - containerPort: 8001
+          envFrom:
+            - secretRef:
+                name: kitchen-secrets
+          env:
+            - name: COOKIE_SECURE
+              value: 'true'
+            - name: DEMO_ENABLED
+              value: 'true'
+            - name: DEMO_AI_MODE
+              value: demo
+            - name: AI_MODEL_MODE
+              value: provider
+            - name: PORT
+              value: '8001'
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: temp
+              mountPath: /tmp
+          startupProbe:
+            httpGet:
+              path: /api/health
+              port: 8001
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 8001
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8001
+            timeoutSeconds: 5
+      volumes:
+        - name: temp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kitchen-coordinator
+spec:
+  selector:
+    app: kitchen-coordinator
+  ports:
+    - port: 80
+      targetPort: 8001
