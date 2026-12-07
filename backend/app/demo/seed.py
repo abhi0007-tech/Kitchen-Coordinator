@@ -1,0 +1,50 @@
+"""Seed only the newly created isolated demo household."""
+import secrets
+from datetime import datetime, timedelta, time
+from uuid import uuid4
+from zoneinfo import ZoneInfo
+from app.auth import password_hash
+from app.models import Diner, ExternalOrderLine, FoodRule, Household, Membership, PantryBalance, User
+from app.planning import write_meal, write_menu
+from app.recipes import seed_recipes, recipe_collection
+from app.schemas import MealInput, MenuInput
+
+def seed_session(db, now):
+    """Called once per new capability, in the same transaction as its login."""
+    seed_recipes(db)
+    suffix = uuid4().hex
+    house = Household(name="Anita's demo kitchen", timezone='Asia/Kolkata')
+    # Unknown random passwords; these identities are accessible only by capability.
+    encoded = password_hash(secrets.token_urlsafe(48))
+    owner = User(name='Anita', email=f'owner-{suffix}@demo.invalid', password_hash=encoded)
+    cook = User(name='Priya', email=f'cook-{suffix}@demo.invalid', password_hash=encoded)
+    db.add_all([house, owner, cook]); db.flush()
+    db.add_all([Membership(household_id=house.id, user_id=owner.id, role='household'),
+                Membership(household_id=house.id, user_id=cook.id, role='cook')])
+    diners = [Diner(household_id=house.id, name=name, meal_slots=['breakfast', 'lunch', 'dinner'])
+              for name in ['Anita', 'Rahul', 'Meera', 'Arjun']]
+    db.add_all(diners); db.flush()
+    today = now.astimezone(ZoneInfo(house.timezone)).date()
+    friday = today + timedelta(days=(4 - today.weekday()) % 7)
+    saturday = friday + timedelta(days=1)
+    write_meal(db, house.id, friday, 'dinner', MealInput(
+        absent_diner_ids=[diners[0].id, diners[1].id], serving_time=time(19)), owner)
+    catalog = {r['slug']: r['id'] for r in recipe_collection(db)}
+    write_menu(db, house.id, friday, 'dinner', MenuInput(recipe_ids=[catalog['jeera-rice']]), cook)
+    write_meal(db, house.id, saturday, 'dinner', MealInput(), owner)
+    common = dict(household_id=house.id, schedule='always', weekdays=[], meal_slots=['breakfast', 'lunch', 'dinner'])
+    db.add_all([
+        FoodRule(**common, description='Use organic vegetables', category='grocery', strictness='required'),
+        FoodRule(**{**common, 'schedule': 'weekdays', 'weekdays': [1]}, description='Vegetarian Tuesdays',
+                 category='dietary', strictness='required', required_tags=['vegetarian']),
+    ])
+    for name, unit, quantity in [('uncooked rice', 'g', 500), ('dry dal', 'g', 0), ('cumin', 'g', 10),
+                                  ('water', 'ml', 10000), ('oil', 'ml', 500), ('ghee', 'g', 100), ('turmeric', 'g', 20)]:
+        db.add(PantryBalance(household_id=house.id, ingredient_key=name, unit=unit,
+                            state='confirmed', quantity=quantity, checked_at=now))
+    db.add(ExternalOrderLine(household_id=house.id, client_key=str(uuid4()), ingredient_key='uncooked rice',
+                            unit='g', outstanding_quantity=300, ordered_quantity=300, actual_cost=None,
+                            expected_arrival=datetime.combine(saturday, time(17), ZoneInfo(house.timezone)), status='outstanding'))
+    return house, owner, cook, friday, saturday
+
+
