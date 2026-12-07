@@ -1,8 +1,7 @@
-# Step-by-step development and commits
+# Contributing
 
-Keep GitHub history readable as a sequence of small, working changes. Commit
-each completed logical step instead of collecting an entire feature or project
-phase into one final upload.
+Keep changes focused, tested, and easy to review. Commit each completed logical
+step with the code and tests needed to keep it runnable.
 
 ## Before editing
 
@@ -72,15 +71,3 @@ Check Docker or deployment configuration when it changes. For documentation
 only, inspect the diff, file references, and links; an application test rerun is
 not necessary when code and configuration are unchanged.
 
-## Existing published history
-
-Preserve existing published commits by default. Splitting an old commit changes
-its ID and the IDs of its descendants. Prepare such a reconstruction on a
-separate review branch, retain the original history, and obtain explicit user
-authorization before replacing published history. Do not backdate commits or
-present reconstructed snapshots as the original development chronology.
-
-The [existing-history split plan](docs/commit-history-plan.md) maps the current
-bulk commits into dependency-ordered, independently verified steps.
-
-Report the new commit links and the checks performed when finishing a task.
