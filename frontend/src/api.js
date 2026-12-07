@@ -1,0 +1,27 @@
+import { apiUrl } from './apiBase.js';
+
+export class ApiError extends Error {
+  constructor(message, status, detail) { super(message); this.status = status; this.detail = detail; }
+}
+
+export async function api(path, { body, ...options } = {}) {
+  let response;
+  try {
+    response = await fetch(apiUrl(path), {
+      ...options, credentials: 'same-origin', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', ...options.headers },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+  } catch (error) {
+    if (error.name === 'AbortError') throw error;
+    throw new ApiError('Connection unavailable. Please try again.', 0);
+  }
+  if (response.status === 204) return null;
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    if (response.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event('session-expired'));
+    const detail = Array.isArray(data.detail) ? data.detail.map((item) => item.msg).join(' ') : data.detail;
+    throw new ApiError(typeof detail === 'object' ? detail.message || 'Refresh to review the current version.' : detail || 'Unable to save this change. Please try again.', response.status, detail);
+  }
+  return data;
+}
