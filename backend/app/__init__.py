@@ -1,0 +1,1 @@
+"""Kitchen Coordinator API."""
