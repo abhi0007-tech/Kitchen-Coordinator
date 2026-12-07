@@ -92,9 +92,7 @@ legend { font-weight: 650; padding: 0; }
 .sign-in { max-width: 510px; margin: 20px auto; padding: 34px; }
 .sign-in form { margin-top: 28px; }
 .sign-in .primary { width: 100%; }
-.demo-accounts { border-top: 1px solid #e4ece6; margin-top: 28px; padding-top: 20px; }
 summary { cursor: pointer; font-weight: 600; }
-.demo-accounts p { font-size: .875rem; margin: 12px 0; }
 footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; color: #52665d; font-size: .875rem; border-top: 1px solid #d9e5dc; padding-top: 20px; }
 .connection-inline, .connection-inline > span { display: inline-flex; align-items: center; gap: 8px; }
 .status-indicator { display: inline-block; width: 8px; height: 8px; flex-shrink: 0; border-radius: 50%; background: #367c56; }
@@ -215,8 +213,3 @@ footer { display: flex; justify-content: space-between; align-items: center; fle
 .draft-value-heading { color: #52665d; }
 .draft-editor legend { margin: 20px 0; }
 @media (max-width: 560px) { .draft-card { padding: 12px; } .draft-values > div { grid-template-columns: minmax(78px, .8fr) 1fr 1fr; gap: 8px; font-size: .875rem; } }
-.demo-entry { border-bottom: 1px solid var(--border, #d6e0d9); padding-bottom: 1rem; margin-bottom: 1.5rem; }
-.demo-banner { margin-bottom: 1rem; }
-.demo-banner .button-row { margin: .75rem 0; flex-wrap: wrap; }
-.demo-banner button[aria-pressed="true"] { background: #174b35; color: white; }
-.demo-banner p { overflow-wrap: anywhere; }

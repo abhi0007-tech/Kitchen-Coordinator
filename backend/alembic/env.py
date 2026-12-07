@@ -4,6 +4,7 @@ from alembic import context
 
 from app.database import Base, engine
 from app import models  # Register all model tables before autogeneration.
+from app.demo import models as demo_models
 
 target_metadata = Base.metadata
 

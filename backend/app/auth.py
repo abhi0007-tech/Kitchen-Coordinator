@@ -58,17 +58,15 @@ def require_household(household_id: int, user: User, db: Session, *, edit=False)
 
 
 def user_view(user: User, db: Session):
-    from app.demo import demo_for_user, metadata
-    demo = demo_for_user(db, user.id)
+    from app.demo.integration import decorate_user_view
     memberships = db.execute(
         select(Membership, Household).join(Household, Household.id == Membership.household_id)
         .where(Membership.user_id == user.id).order_by(Household.id)
     ).all()
-    return {
+    return decorate_user_view(db, user.id, {
         "id": user.id, "name": user.name, "email": user.email,
-        "households": [{"id": house.id, "name": house.name, "timezone": house.timezone, "role": member.role,
-                        **({'demo': metadata(demo)} if demo and demo.household_id == house.id else {})} for member, house in memberships],
-    }
+        "households": [{"id": house.id, "name": house.name, "timezone": house.timezone, "role": member.role} for member, house in memberships],
+    })
 
 
 @router.post("/login")

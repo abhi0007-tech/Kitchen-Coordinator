@@ -1,7 +1,7 @@
 """Private household/user drafts; no AI node can commit kitchen data."""
 import os
 import re
-from datetime import datetime, timedelta
+from datetime import datetime
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
@@ -109,9 +109,8 @@ def generate(db, row, user, messages, model):
 @router.get('/config')
 def config(household_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
     require_household(household_id, user, db)
-    from app.demo import demo_for_user
-    demo = demo_for_user(db, user.id)
-    mode = os.getenv('DEMO_AI_MODE', 'demo') if demo else os.getenv('AI_MODEL_MODE', 'provider')
+    from app.demo.integration import model_mode
+    mode = model_mode(db, user.id)
     return {'mode': mode, 'available': mode == 'demo' or bool(os.getenv('LLM_API_KEY') or os.getenv('OPENAI_API_KEY'))}
 
 
@@ -140,11 +139,8 @@ def message(household_id: int, data: MessageInput, now: datetime = Depends(curre
             raise HTTPException(409, 'This message key is already used. Start a new request.')
         return view(db, prior)
     household = db.get(Household, household_id)
-    from app.demo import demo_for_user
-    demo = demo_for_user(db, user.id)
-    # Freeze only demo request interpretation to the displayed scenario's
-    # Thursday. The production calendar and real household clock stay intact.
-    anchor = demo.friday - timedelta(days=1) if demo else now.astimezone(ZoneInfo(household.timezone)).date()
+    from app.demo.integration import request_anchor
+    anchor = request_anchor(db, user.id, now.astimezone(ZoneInfo(household.timezone)).date())
     row = AssistantDraft(id=str(uuid4()), household_id=household_id, user_id=user.id,
                          client_key=str(data.client_key), status='clarifying',
                          anchor_date=anchor,

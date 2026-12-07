@@ -13,7 +13,8 @@ from sqlalchemy.orm import Session
 from app.main import app
 from app.planning import current_time
 from app.assistant_model import get_ai_model, ModelUnavailable
-from app.models import DemoSession, Household
+from app.models import Household
+from app.demo.models import DemoSession
 
 NOW = datetime(2030, 1, 3, 8, tzinfo=timezone.utc)  # Thursday, independent of wall clock.
 

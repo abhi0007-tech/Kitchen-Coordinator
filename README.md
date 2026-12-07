@@ -16,7 +16,7 @@ partial deliveries and meal completion keep spending and stock accountable.
 
 ## Try the Saturday scenario
 
-1. Open the app and click **Try demo**. No password is needed. Each new browser
+1. Open the app and click **Try demo** below the sign-in form. No password is needed. Each new browser
    session gets its own Anita/Rahul/Meera/Arjun household and assigned cook Priya.
    The cook is not a diner. Use **Household / Cook** in the banner to switch roles.
    Refresh keeps the selected role and saved data. Access lasts seven days.
@@ -46,6 +46,11 @@ Two tabs share one demo. For isolation, use genuinely separate browser profiles
 or a normal and private session; foreign household requests return 404.
 
 ## What the assistant does
+
+Demo-specific components and styles live in `frontend/src/demo/`. Isolated
+session routes, seed data, offline responses, and the reviewer smoke script live
+in `backend/app/demo/`. Main application files contain only integration hooks;
+the demo reuses the normal meal, pantry, grocery, and permission functions.
 
 One LangGraph workflow routes to Household Request, Meal Planning, or Pantry &
 Grocery steps. Pydantic structures the proposals. The model extracts requests,

@@ -3,6 +3,8 @@ import { api } from './api.js';
 import { newKey, rupees } from './PartyReview.jsx';
 import { SavedMenu } from './MealMenu.jsx';
 import DietaryChecks from './DietaryChecks.jsx';
+import DemoAssistantExamples from './demo/DemoAssistantExamples.jsx';
+import { requestDateHint } from './demo/navigation.js';
 
 const balance = (row, unit) => row?.state === 'confirmed' ? `${row.quantity} ${unit}` : 'Unknown';
 const namesOut = (meal) => meal.usual_diners.filter((d) => meal.absent_diner_ids.includes(d.id)).map((d) => d.name).join(', ') || 'Nobody';
@@ -42,8 +44,8 @@ export default function AssistantPanel({ household, context, onApplied }) {
   function startNew() { setDraft(null); setEditing(null); setMessage(''); setKey(newKey()); setError(''); setNotice(''); }
   return <section className="panel assistant-panel" aria-labelledby="assistant-title">
     <div className="section-heading"><div><p className="eyebrow">Message · review · confirm</p><h3 id="assistant-title">Kitchen assistant</h3></div>{draft && <button disabled={busy} onClick={startNew}>New request</button>}</div>
-    <p className="hint">Dates use {household.timezone}. {context.meal_date && `Selected: ${context.meal_date} ${context.slot || ''}. `}{household.demo ? 'Demo relative dates use the Thursday before the displayed Friday/Saturday scenario.' : "Relative dates use the household's actual today, not a calendar preview date."} Nothing is saved to the kitchen until you confirm.</p>
-    {!draft && household.demo && household.role === 'household' && <div className="button-row"><button type="button" disabled={busy} onClick={() => { setMessage('Eight guests will join all four household members for a vegetarian Saturday dinner at 7 PM, budget ₹3,000.'); setKey(newKey()); }}>Use Saturday example</button><button type="button" disabled={busy} onClick={() => { setMessage('Eight people for Saturday dinner.'); setKey(newKey()); }}>Try a clarification</button></div>}
+    <p className="hint">Dates use {household.timezone}. {context.meal_date && `Selected: ${context.meal_date} ${context.slot || ''}. `}{requestDateHint(household)} Nothing is saved to the kitchen until you confirm.</p>
+    {!draft && <DemoAssistantExamples household={household} busy={busy} onSelect={(value) => { setMessage(value); setKey(newKey()); }} />}
     {config && !config.available && <p className="review-message">The assistant is not configured. You can continue using every manual form.</p>}
     {config?.mode === 'demo' && <p className="badge review">Offline demo responses</p>}
     {error && <p className="error" role="alert">{error}</p>}{notice && <p className="success" role="status">{notice}</p>}
