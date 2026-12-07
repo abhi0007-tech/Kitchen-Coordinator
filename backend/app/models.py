@@ -120,3 +120,28 @@ class MealRecipe(Base):
     recipe_id: Mapped[int] = mapped_column(ForeignKey('recipes.id'), primary_key=True)
     household_id: Mapped[int] = mapped_column(Integer)
     position: Mapped[int] = mapped_column(Integer)
+
+
+class PantryBalance(Base):
+    __tablename__ = 'pantry_balances'
+    __table_args__ = (UniqueConstraint('household_id', 'ingredient_key', 'unit', name='uq_pantry_household_ingredient_unit'), CheckConstraint("state IN ('confirmed', 'needs_check')", name='ck_pantry_state'), CheckConstraint("(state = 'confirmed' AND quantity IS NOT NULL AND quantity >= 0) OR (state = 'needs_check' AND quantity IS NULL)", name='ck_pantry_quantity'))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    household_id: Mapped[int] = mapped_column(ForeignKey('households.id', ondelete='CASCADE'), index=True)
+    ingredient_key: Mapped[str] = mapped_column(String(100))
+    unit: Mapped[str] = mapped_column(String(32))
+    state: Mapped[str] = mapped_column(String(16))
+    quantity: Mapped[Decimal | None] = mapped_column(Numeric(38, 15), nullable=True)
+    checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class ExternalOrderLine(Base):
+    __tablename__ = 'external_order_lines'
+    __table_args__ = (UniqueConstraint('household_id', 'client_key', name='uq_order_household_client_key'), CheckConstraint('outstanding_quantity >= 0', name='ck_order_quantity'), CheckConstraint("status IN ('outstanding', 'cancelled')", name='ck_order_status'))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    household_id: Mapped[int] = mapped_column(ForeignKey('households.id', ondelete='CASCADE'), index=True)
+    client_key: Mapped[str] = mapped_column(String(36))
+    ingredient_key: Mapped[str] = mapped_column(String(100))
+    unit: Mapped[str] = mapped_column(String(32))
+    outstanding_quantity: Mapped[Decimal] = mapped_column(Numeric(38, 15))
+    expected_arrival: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    status: Mapped[str] = mapped_column(String(16))
