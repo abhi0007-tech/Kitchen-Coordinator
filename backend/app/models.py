@@ -12,3 +12,76 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.database import Base
 
 
+class Household(Base):
+    __tablename__ = 'households'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+
+
+class User(Base):
+    __tablename__ = 'users'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(254), unique=True)
+    name: Mapped[str] = mapped_column(String(100))
+    password_hash: Mapped[str] = mapped_column(String(256))
+
+
+class Membership(Base):
+    __tablename__ = 'memberships'
+    __table_args__ = (CheckConstraint("role IN ('household', 'cook')", name='ck_membership_role'),)
+    household_id: Mapped[int] = mapped_column(ForeignKey('households.id', ondelete='CASCADE'), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), primary_key=True)
+    role: Mapped[str] = mapped_column(String(20))
+
+
+class LoginSession(Base):
+    __tablename__ = 'login_sessions'
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class Diner(Base):
+    __tablename__ = 'diners'
+    __table_args__ = (UniqueConstraint('id', 'household_id', name='uq_diner_household'),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    household_id: Mapped[int] = mapped_column(ForeignKey('households.id', ondelete='CASCADE'), index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    meal_slots: Mapped[list[str]] = mapped_column(JSON)
+
+
+class FoodRule(Base):
+    __tablename__ = 'food_rules'
+    __table_args__ = (CheckConstraint("category IN ('grocery', 'weekly_target', 'dietary')", name='ck_rule_category'), CheckConstraint("strictness IN ('required', 'preferred', 'target')", name='ck_rule_strictness'), CheckConstraint("schedule IN ('always', 'weekdays', 'date')", name='ck_rule_schedule'), CheckConstraint('weekly_count IS NULL OR weekly_count >= 0', name='ck_rule_weekly_count'))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    household_id: Mapped[int] = mapped_column(ForeignKey('households.id', ondelete='CASCADE'), index=True)
+    description: Mapped[str] = mapped_column(String(500))
+    category: Mapped[str] = mapped_column(String(20))
+    strictness: Mapped[str] = mapped_column(String(20))
+    schedule: Mapped[str] = mapped_column(String(20))
+    weekdays: Mapped[list[int]] = mapped_column(JSON)
+    applies_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    meal_slots: Mapped[list[str]] = mapped_column(JSON)
+    weekly_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class MealEntry(Base):
+    __tablename__ = 'meal_entries'
+    __table_args__ = (UniqueConstraint('household_id', 'meal_date', 'slot', name='uq_meal_household_date_slot'), UniqueConstraint('id', 'household_id', name='uq_meal_household'), CheckConstraint("slot IN ('breakfast', 'lunch', 'dinner')", name='ck_meal_slot'), CheckConstraint('guest_count >= 0', name='ck_meal_guest_count'))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    household_id: Mapped[int] = mapped_column(ForeignKey('households.id', ondelete='CASCADE'), index=True)
+    meal_date: Mapped[date] = mapped_column(Date)
+    slot: Mapped[str] = mapped_column(String(12))
+    skipped: Mapped[bool] = mapped_column(Boolean, default=False)
+    guest_count: Mapped[int] = mapped_column(Integer, default=0)
+    is_party: Mapped[bool] = mapped_column(Boolean, default=False)
+    serving_time: Mapped[time | None] = mapped_column(Time, nullable=True)
+    dietary_rule: Mapped[str] = mapped_column(Text, default='')
+
+
+class MealAbsence(Base):
+    __tablename__ = 'meal_absences'
+    __table_args__ = (ForeignKeyConstraint(['meal_id', 'household_id'], ['meal_entries.id', 'meal_entries.household_id'], ondelete='CASCADE'), ForeignKeyConstraint(['diner_id', 'household_id'], ['diners.id', 'diners.household_id'], ondelete='CASCADE'))
+    meal_id: Mapped[int] = mapped_column(primary_key=True)
+    diner_id: Mapped[int] = mapped_column(primary_key=True)
+    household_id: Mapped[int] = mapped_column(Integer)
