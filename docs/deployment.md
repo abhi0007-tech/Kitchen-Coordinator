@@ -1,9 +1,8 @@
 # Rancher deployment
 
-Status: **prepared, not deployed**. The only configured kubectl context during
-verification was `docker-desktop`. Rancher cluster access, target namespace /
-project, registry, public hostname, ingress class and TLS certificate have not
-been supplied. No live URL is claimed.
+Deploy the containerized frontend/API and PostgreSQL to a Kubernetes cluster
+managed through Rancher. Configure the target context, namespace/project,
+registry, hostname, ingress class, and TLS certificate for your environment.
 
 The [Rancher kubectl guide](https://ranchermanager.docs.rancher.com/reference-guides/cli-with-rancher/kubectl-utility)
 explains obtaining the target cluster's kubeconfig. Configure that locally; do
@@ -101,8 +100,8 @@ update the app. Arrange cluster/database backups with the cluster operator.
    The smoke creates only new isolated demo households. Then open the HTTPS URL
    in a fresh browser profile and follow the README. Verify phone-width calendar,
    preview/confirmation, role switching and groceries at 390 px, saved edits after
-   refresh, and isolation using a separate profile. These hosted/browser checks
-   are **pending**. Update the README's first link only after they succeed.
+   refresh, and isolation using a separate profile. Add a public demo URL to
+   the README after these checks succeed.
 
 Do not run `python -m app.seed` in the public demo deployment: that optional local
 command creates shared password demo accounts. New public demo sessions use

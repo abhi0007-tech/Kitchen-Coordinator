@@ -1,16 +1,12 @@
 # Reviewer walkthrough — 80 seconds
 
-**Recording pending.** No video was recorded. The browser access host was
-unavailable. Access to the existing Chrome window was rejected by automatic
-approval review because it contained unrelated private content. Neither a
-physical phone nor browser emulation was used. The following is a timed shot
-list and narration, not a claim of recorded or hosted browser verification.
+A timed shot list and narration for presenting the household and cook workflow.
+This document is a recording script; no video is included.
 
-Use the verified local app at `http://127.0.0.1:5173`, or replace it with the
-verified HTTPS URL once Rancher deployment is complete. Record a fresh **Try
-demo** session, not the shared local password accounts. Keep the displayed Friday
-and Saturday dates in view. Use a 390 px browser viewport after checking the
-layout. Capture only this app and use the same browser session for both roles.
+Run the app locally at `http://127.0.0.1:5173`, or use your deployment URL.
+Start a fresh **Try demo** session and keep the Friday/Saturday dates visible.
+For a mobile presentation, use a 390 px browser viewport and check the layout
+before recording. Capture only the app and use the same session for both roles.
 
 | Time | Screen/action | Narration |
 | --- | --- | --- |
@@ -48,5 +44,5 @@ quantities. Show the offline-response label clearly; this is not a live LLM demo
   windows may also share one private session. Foreign household reads and writes
   must fail, not reveal the first session's plan.
 - Provider failure, stale previews, discarded drafts, duplicate confirmations,
-  receipts and completions are covered by the backend tests. Live provider and
-  hosted phone-width checks remain pending as described in the README.
+  receipts and completions are covered by the backend tests. For a live-provider
+  presentation, configure it server-side using the configuration guide.
