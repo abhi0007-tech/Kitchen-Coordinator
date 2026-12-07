@@ -57,6 +57,21 @@ meal-specific coverage without inventing stock for later meals. Purchases are
 made externally and recorded in the app; receipt and meal-completion retries
 apply stock changes once.
 
+## Project structure
+
+React startup and navigation live in `frontend/src/app/`. Implemented screens
+are grouped in `features/`; shared controls and API/date helpers live in
+`components/` and `lib/`. The isolated demo stays in its own `demo/` module.
+
+FastAPI registers routers in `backend/app/main.py`. Backend features own their
+models, schemas, routes, and services. Configuration and permissions live in
+`core/`, the shared engine and model registry in `db/`, LangGraph and prompts in
+`ai/`, and the server-side LLM client in `integrations/`. The cook's schedule is
+a view of the same meal records used by the household calendar.
+
+See the [complete source tree and editing guide](docs/project-structure.md) for
+where to change dietary rules, the cook's daily screen, and LLM prompts.
+
 ## Try the demo
 
 Run the app locally, then select **Try demo** below the sign-in form. No account

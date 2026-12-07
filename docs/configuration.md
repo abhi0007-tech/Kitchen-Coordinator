@@ -3,7 +3,7 @@
 The browser calls FastAPI's
 `/api/households/{household_id}/assistant/drafts` endpoint. FastAPI checks the
 session and household, runs LangGraph, and calls the configured provider from
-`backend/app/assistant_model.py` using `httpx`. Neither React nor a separate
+`backend/app/integrations/llm.py` using `httpx`. Neither React nor a separate
 worker calls the provider. There is no worker process in this project.
 
 ## Local development
@@ -31,7 +31,7 @@ cd backend
 ..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8001
 ```
 
-Settings are centralized in `backend/app/config.py`. Precedence is **process
+Settings are centralized in `backend/app/core/config.py`. Precedence is **process
 environment > backend/.env > root .env**, independent of working directory.
 Files load once without expanding `${...}` inside credentials. Existing
 deployment variable names remain supported. PostgreSQL URLs using `postgres://`
@@ -52,7 +52,7 @@ cd backend
 $env:DATABASE_URL='postgresql+psycopg://test:dummy-password@127.0.0.1:1/test'
 $env:LLM_API_KEY='dummy-provider-key'
 $env:LLM_REQUIRED='true'
-..\.venv\Scripts\python.exe -m app.config
+..\.venv\Scripts\python.exe -m app.core.config
 ```
 
 Use a separate terminal for this check so dummy variables do not override your
