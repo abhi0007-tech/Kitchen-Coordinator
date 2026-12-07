@@ -11,6 +11,7 @@ from app.database import engine
 from app.config import get_settings
 from app.auth import router as auth_router
 from app.planning import router as planning_router
+from app.groceries import router as groceries_router
 
 
 @asynccontextmanager
@@ -26,6 +27,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Kitchen Coordinator", lifespan=lifespan)
 app.include_router(auth_router)
 app.include_router(planning_router)
+app.include_router(groceries_router)
 
 
 @app.middleware("http")
