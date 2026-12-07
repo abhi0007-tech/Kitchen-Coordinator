@@ -80,4 +80,7 @@ separate review branch, retain the original history, and obtain explicit user
 authorization before replacing published history. Do not backdate commits or
 present reconstructed snapshots as the original development chronology.
 
+The [existing-history split plan](docs/commit-history-plan.md) maps the current
+bulk commits into dependency-ordered, independently verified steps.
+
 Report the new commit links and the checks performed when finishing a task.
