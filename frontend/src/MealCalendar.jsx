@@ -81,6 +81,7 @@ function MealDetail({ meal, householdId, readOnly, onSaved, checkIngredients }) 
         </fieldset>{error && <p className="error" role="alert">{error}</p>}<div className="save-row"><button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Save meal'}</button><span className="hint">Portions update after saving.</span></div>
       </fieldset></form>}
       <MealMenu meal={meal} householdId={householdId} canPlan={readOnly} onSaved={onSaved} />
+      {meal.menu.length > 0 && !meal.skipped && <button onClick={() => checkIngredients(meal.meal_date, meal.slot)}>{readOnly ? 'Check ingredients' : 'View ingredients'}</button>}
     </section><aside className="panel rules-aside"><p className="eyebrow">For this meal</p><h3>Household food rules</h3><RuleList rules={meal.applicable_rules} /><p className="hint">Required dietary rules are checked when the cook saves a menu. Weekly targets are advisory. Grocery choices are retained for purchasing.</p></aside>
   </div>;
 }

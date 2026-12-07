@@ -28,6 +28,7 @@ export default function TodayTomorrow({ household, openMeal, checkIngredients })
         {meal.dietary_rule && <p className="meal-rule">{meal.dietary_rule}</p>}
         <SavedMenu meal={meal} compact />
         <button onClick={() => openMeal(meal.meal_date, meal.slot)}>{meal.completed_at ? 'Open completed meal' : household.role === 'cook' ? meal.menu.length ? 'Edit menu' : 'Choose dishes' : 'Open meal'}</button>
+        {meal.menu.length > 0 && !meal.skipped && <button onClick={() => checkIngredients(meal.meal_date, meal.slot, schedule.days[0].date, schedule.days[schedule.days.length - 1].date)}>{household.role === 'cook' ? 'Check ingredients' : 'View ingredients'}</button>}
       </article>)}</div>
     </section>)}
   </section>;
