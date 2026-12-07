@@ -12,10 +12,12 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.main import app
-from app.models import Household, Membership, Purchase, User, PantryBalance, ExternalOrderLine
-from app.planning import current_time
-from app.purchasing import record_purchase, receive
-from app.purchasing_schemas import ReceiptInput
+from app.features.households.models import Household, Membership, User
+from app.features.groceries.models import Purchase, ExternalOrderLine
+from app.features.pantry.models import PantryBalance
+from app.core.clock import current_time
+from app.features.groceries.purchasing_routes import record_purchase, receive
+from app.features.groceries.purchasing_schemas import ReceiptInput
 from test_groceries import demo, base, meal_path, groceries, item, pantry, order, order_data, FRIDAY, SATURDAY
 
 NOW = datetime(2026, 12, 5, 10, tzinfo=timezone.utc)

@@ -7,13 +7,16 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.database import engine
-from app.config import get_settings
-from app.auth import router as auth_router
-from app.planning import router as planning_router
-from app.groceries import router as groceries_router
-from app.purchasing import router as purchasing_router
-from app.assistant import router as assistant_router
+from app.db import models  # Register the shared ORM metadata.
+from app.db.session import engine
+from app.core.config import get_settings
+from app.core.auth import router as auth_router
+from app.features.meal_planning.routes import router as planning_router
+from app.features.recipes.routes import router as recipes_router
+from app.features.groceries.routes import router as groceries_router
+from app.features.pantry.routes import router as pantry_router
+from app.features.groceries.purchasing_routes import router as purchasing_router
+from app.ai.routes import router as assistant_router
 from app.demo.routes import router as demo_router
 
 
@@ -30,7 +33,9 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Kitchen Coordinator", lifespan=lifespan)
 app.include_router(auth_router)
 app.include_router(planning_router)
+app.include_router(recipes_router)
 app.include_router(groceries_router)
+app.include_router(pantry_router)
 app.include_router(purchasing_router)
 app.include_router(assistant_router)
 app.include_router(demo_router)

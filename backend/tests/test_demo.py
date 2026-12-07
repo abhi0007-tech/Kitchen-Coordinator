@@ -11,9 +11,10 @@ from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 
 from app.main import app
-from app.planning import current_time
-from app.assistant_model import get_ai_model, ModelUnavailable
-from app.models import Household
+from app.core.clock import current_time
+from app.ai.dependencies import get_ai_model
+from app.integrations.llm import ModelUnavailable
+from app.features.households.models import Household
 from app.demo.models import DemoSession
 
 NOW = datetime(2030, 1, 3, 8, tzinfo=timezone.utc)  # Thursday, independent of wall clock.

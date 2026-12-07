@@ -3,11 +3,16 @@ import secrets
 from datetime import datetime, timedelta, time
 from uuid import uuid4
 from zoneinfo import ZoneInfo
-from app.auth import password_hash
-from app.models import Diner, ExternalOrderLine, FoodRule, Household, Membership, PantryBalance, User
-from app.planning import write_meal, write_menu
-from app.recipes import seed_recipes, recipe_collection
-from app.schemas import MealInput, MenuInput
+from app.core.auth import password_hash
+from app.features.households.models import Diner, Household, Membership, User
+from app.features.groceries.models import ExternalOrderLine
+from app.features.meal_planning.models import FoodRule
+from app.features.pantry.models import PantryBalance
+from app.features.meal_planning.service import write_meal
+from app.features.recipes.service import write_menu
+from app.features.recipes.catalog import seed_recipes, recipe_collection
+from app.features.meal_planning.schemas import MealInput
+from app.features.recipes.schemas import MenuInput
 
 def seed_session(db, now):
     """Called once per new capability, in the same transaction as its login."""

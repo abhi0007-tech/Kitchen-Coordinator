@@ -1,4 +1,6 @@
 """Container entry point: migrate under a database lock, then serve one origin."""
+
+from app.db import models  # Register all tables for CLI use.
 from pathlib import Path
 
 from alembic import command
@@ -7,8 +9,8 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 import uvicorn
 
-from app.database import engine
-from app.config import get_settings
+from app.db.session import engine
+from app.core.config import get_settings
 
 
 def prepare():

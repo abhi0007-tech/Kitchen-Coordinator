@@ -6,10 +6,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.main import app
-from app.models import Membership, ExternalOrderLine, Household
-from app.groceries import order_values
-from app.grocery_schemas import OrderInput
-from app.planning import current_time
+from app.features.households.models import Membership, Household
+from app.features.groceries.models import ExternalOrderLine
+from app.features.groceries.service import order_values
+from app.features.groceries.schemas import OrderInput
+from app.core.clock import current_time
 
 FRIDAY, SATURDAY = "2026-12-04", "2026-12-05"
 

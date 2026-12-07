@@ -4,9 +4,10 @@ from sqlalchemy import event, func, select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from app.auth import COOKIE
+from app.core.auth import COOKIE
 from app.main import app
-from app.models import Diner, MealEntry
+from app.features.households.models import Diner
+from app.features.meal_planning.models import MealEntry
 
 FRIDAY = "2026-12-04"
 SATURDAY = "2026-12-05"

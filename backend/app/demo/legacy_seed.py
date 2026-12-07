@@ -1,12 +1,15 @@
 """Explicit, idempotent local demo setup; never runs at app startup."""
 
+from app.db import models  # Register all tables for CLI use.
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth import password_hash
-from app.database import engine
-from app.models import Diner, FoodRule, Household, Membership, User
-from app.recipes import seed_recipes
+from app.core.auth import password_hash
+from app.db.session import engine
+from app.features.households.models import Diner, Household, Membership, User
+from app.features.meal_planning.models import FoodRule
+from app.features.recipes.catalog import seed_recipes
 
 DEMO_PASSWORD = "KitchenDemo!2026"
 

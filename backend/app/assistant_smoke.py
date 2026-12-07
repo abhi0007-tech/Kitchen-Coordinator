@@ -1,8 +1,8 @@
 """Explicit optional live provider smoke; synthetic input, no database writes."""
-from app.config import get_settings
-from app.assistant_graph import PANTRY
-from app.assistant_model import ProviderModel, ModelUnavailable
-from app.assistant_schemas import Extraction
+from app.core.config import get_settings
+from app.ai.prompts import PANTRY
+from app.integrations.llm import ProviderModel, ModelUnavailable
+from app.ai.schemas import Extraction
 
 
 def main():

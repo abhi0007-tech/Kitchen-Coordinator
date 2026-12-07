@@ -3,7 +3,7 @@ import os
 
 import pytest
 
-from app.config import ConfigurationError, Settings, load_environment
+from app.core.config import ConfigurationError, Settings, load_environment
 
 DATABASE = 'postgresql+psycopg://test:dummy-database-password@localhost/test'
 

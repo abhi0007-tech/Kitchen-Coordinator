@@ -1,0 +1,101 @@
+"""One bounded LangGraph with conditional routing and no mutation tools."""
+
+from datetime import date
+import re
+from typing import TypedDict
+
+from langgraph.graph import END, START, StateGraph
+
+from app.ai.prompts import HOUSEHOLD, PANTRY, PLANNING
+from app.ai.schemas import AssistantIntent, Clarification, Extraction, MenuOutput
+
+
+class State(TypedDict, total=False):
+    intent: dict
+    steps: list[str]
+    question: str | None
+
+
+def merge(previous, extracted, context):
+    from app.ai.proposals import resolve_date
+    from app.features.pantry.units import ingredient_key
+    def identity(row, keys):
+        values = []
+        for key in keys:
+            value = row.get(key)
+            if key == 'date_text' and value:
+                try:
+                    value = resolve_date(value, date.fromisoformat(context['today'])).isoformat()
+                except Clarification:
+                    pass
+            if key == 'slot':
+                value = value or context.get('slot')
+            if key == 'ingredient' and value:
+                value = ingredient_key(value)
+            values.append(str(value).casefold())
+        return tuple(values)
+    result = AssistantIntent.model_validate(previous or {}).model_dump(mode='json')
+    for field, keys in [('meals', ('date_text', 'slot')), ('menu_requests', ('date_text', 'slot')), ('pantry', ('kind', 'ingredient', 'date_text', 'slot'))]:
+        for patch in extracted.model_dump(mode='json')[field]:
+            index = next((i for i, old in enumerate(result[field]) if identity(old, keys) == identity(patch, keys)), None)
+            if index is None:
+                result[field].append(patch)
+            else:
+                old = result[field][index]
+                for key, value in patch.items():
+                    if value is not None and value != []:
+                        if key in ('absent_names', 'present_names'):
+                            retained = [name for name in old.get(key, []) if not any(
+                                ' ' not in name and ' ' in full and name.casefold() == full.split()[0].casefold()
+                                for full in value)]
+                            value = list(dict.fromkeys(retained + value))
+                        old[key] = value
+    result['question'] = extracted.question
+    # Old suggestions are recalculated; they are not silent authorizations.
+    result['menus'] = []
+    return AssistantIntent.model_validate(result).model_dump(mode='json')
+
+
+def run_workflow(model, context, messages, previous, prepare_planning):
+    payload = {'context': context, 'messages': messages, 'previous_intent': previous}
+
+    def extract(state):
+        value = model.complete(Extraction, HOUSEHOLD, payload)
+        intent = merge(previous, value, context)
+        return {'intent': intent, 'question': value.question, 'steps': ['Household Request Agent']}
+
+    def pantry(state):
+        current = state.get('intent', previous)
+        value = model.complete(Extraction, PANTRY, {**payload, 'previous_intent': current})
+        intent = merge(current, value, context)
+        return {'intent': intent, 'question': value.question,
+                'steps': state.get('steps', []) + ['Pantry & Grocery Agent']}
+
+    def planning(state):
+        try:
+            planning_context = prepare_planning(AssistantIntent.model_validate(state['intent']))
+        except Clarification as error:
+            return {'question': error.question}
+        value = model.complete(MenuOutput, PLANNING, {**payload, 'intent': state['intent'], 'planning': planning_context})
+        intent = {**state['intent'], 'menus': value.model_dump(mode='json')['menus']}
+        return {'intent': intent, 'steps': state['steps'] + ['Meal Planning Agent']}
+
+    graph = StateGraph(State)
+    graph.add_node('household_request', extract)
+    graph.add_node('meal_planning', planning)
+    graph.add_node('pantry_grocery', pantry)
+    latest = messages[-1]['content'].lower()
+    entry = 'pantry_grocery' if context['surface'] == 'pantry' or (context['role'] == 'cook' and re.search(r'\b(container|stock|enough|delivery|arrived|left|pantry)\b', latest)) else 'household_request'
+    graph.add_edge(START, entry)
+    def after_household(state):
+        if state.get('question'):
+            return END
+        if state['intent']['pantry']:
+            return 'pantry_grocery'
+        return 'meal_planning' if state['intent']['menu_requests'] else END
+    def after_pantry(state):
+        return 'meal_planning' if not state.get('question') and state['intent']['menu_requests'] else END
+    graph.add_conditional_edges('household_request', after_household)
+    graph.add_conditional_edges('pantry_grocery', after_pantry)
+    graph.add_edge('meal_planning', END)
+    return graph.compile().invoke({'steps': []}, {'recursion_limit': 6})

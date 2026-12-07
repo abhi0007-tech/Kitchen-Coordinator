@@ -1,8 +1,8 @@
 """Demo capability lookup and login issuance."""
 import secrets
 from sqlalchemy import delete, or_, select
-from app.models import LoginSession, User
-from app.config import get_settings
+from app.features.households.models import LoginSession, User
+from app.core.config import get_settings
 from app.demo.models import DemoSession
 
 def demo_for_user(db, user_id):
@@ -15,7 +15,7 @@ def metadata(row):
 
 
 def issue_login(db, request, response, row):
-    from app.auth import COOKIE, SESSION_SECONDS, token_hash, user_view
+    from app.core.auth import COOKIE, SESSION_SECONDS, token_hash, user_view
     old = request.cookies.get(COOKIE)
     if old:
         db.execute(delete(LoginSession).where(LoginSession.token_hash == token_hash(old)))

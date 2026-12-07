@@ -15,7 +15,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.schema import CreateSchema, DropSchema
 
-from app.database import engine, get_db
+from app.db.session import engine, get_db
 from app.main import app
 from app.seed import DEMO_PASSWORD, seed_demo
 

@@ -2,7 +2,7 @@
 from datetime import date, datetime
 from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
-from app.database import Base
+from app.db.session import Base
 
 
 class DemoSession(Base):

@@ -6,11 +6,11 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from app.auth import SESSION_SECONDS, current_user, token_hash, require_household
-from app.database import get_db
-from app.config import get_settings
-from app.models import User
-from app.planning import current_time
+from app.core.auth import SESSION_SECONDS, current_user, token_hash, require_household
+from app.db.session import get_db
+from app.core.config import get_settings
+from app.features.households.models import User
+from app.core.clock import current_time
 from app.demo.models import DemoSession
 from app.demo.seed import seed_session
 from app.demo.sessions import issue_login

@@ -7,9 +7,10 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from app.main import app
-from app.models import Household, Recipe
-from app.planning import current_time
-from app.recipes import recipe_collection, seed_recipes
+from app.features.households.models import Household
+from app.features.recipes.models import Recipe
+from app.core.clock import current_time
+from app.features.recipes.catalog import recipe_collection, seed_recipes
 
 FRIDAY = "2026-12-04"
 SATURDAY = "2026-12-05"

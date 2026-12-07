@@ -7,12 +7,14 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.assistant_model import get_ai_model, ModelUnavailable
-from app.assistant_schemas import Extraction, MenuOutput
+from app.ai.dependencies import get_ai_model
+from app.integrations.llm import ModelUnavailable
+from app.ai.schemas import Extraction, MenuOutput
 from app.main import app
-from app.models import Membership
-from app.models import AssistantDraft, Diner, User
-from app.planning import current_time
+from app.features.households.models import Membership
+from app.ai.models import AssistantDraft
+from app.features.households.models import Diner, User
+from app.core.clock import current_time
 from test_groceries import demo, base, meal_path, groceries, item, pantry, order, FRIDAY, SATURDAY
 
 THURSDAY = datetime(2026, 12, 3, 8, tzinfo=timezone.utc)
@@ -419,7 +421,7 @@ def test_added_recipe_increases_water_requirement_and_rechecks_coverage(clients,
 
 
 def test_provider_not_configured_manual_forms_still_work(clients, monkeypatch):
-    from app.assistant_model import ProviderModel
+    from app.integrations.llm import ProviderModel
     monkeypatch.delenv('LLM_API_KEY', raising=False); monkeypatch.delenv('OPENAI_API_KEY', raising=False)
     monkeypatch.setenv('AI_MODEL_MODE', 'provider')
     app.dependency_overrides[get_ai_model] = lambda: ProviderModel()
@@ -460,9 +462,11 @@ def test_ai_menu_preserves_owner_approval_flow(demo, model):
 def test_two_simultaneous_receipt_confirmations_apply_once(test_engine):
     from concurrent.futures import ThreadPoolExecutor
     from threading import Barrier
-    from app.assistant import message as create_draft, confirm as apply_draft
-    from app.assistant_schemas import MessageInput, ConfirmInput
-    from app.models import Household, ExternalOrderLine, PantryBalance, DeliveryReceipt
+    from app.ai.routes import message as create_draft, confirm as apply_draft
+    from app.ai.schemas import MessageInput, ConfirmInput
+    from app.features.households.models import Household
+    from app.features.groceries.models import ExternalOrderLine, DeliveryReceipt
+    from app.features.pantry.models import PantryBalance
     with Session(test_engine) as db:
         user = db.scalar(select(User).where(User.email == 'cook@kitchen.demo')); user_id = user.id
         house = Household(name='Concurrent assistant test'); db.add(house); db.flush(); household_id = house.id
@@ -489,7 +493,7 @@ def test_two_simultaneous_receipt_confirmations_apply_once(test_engine):
 def test_provider_adapter_structured_output_and_safe_failure(monkeypatch, result):
     import json
     import httpx
-    from app.assistant_model import ProviderModel
+    from app.integrations.llm import ProviderModel
     captured = {}
     monkeypatch.setenv('LLM_API_KEY', 'test-key-that-must-not-appear-in-errors')
     monkeypatch.setenv('LLM_MODEL', 'configured-test-model')
@@ -506,7 +510,7 @@ def test_provider_adapter_structured_output_and_safe_failure(monkeypatch, result
             message = {'content': 'bad JSON' if result == 'invalid_json' else json.dumps(body), 'refusal': 'Refused' if result == 'refusal' else None}
             return httpx.Response(401 if result == 'http_error' else 200,
                 json={'choices': [{'finish_reason': 'stop', 'message': message}]}, request=httpx.Request('POST', url))
-    monkeypatch.setattr('app.assistant_model.httpx.Client', Client)
+    monkeypatch.setattr('app.integrations.llm.httpx.Client', Client)
     if result == 'valid':
         assert ProviderModel().complete(Extraction, 'Return JSON', {}) .pantry[0].quantity == 500
         assert captured['json']['model'] == 'configured-test-model'
