@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { api } from '../api.js';
+
+import { api } from '../lib/api.js';
 import './demo.css';
 
 export default function DemoBanner({ household, onRoleChange, openMeal, openGroceries }) {

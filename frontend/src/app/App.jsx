@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
-import { api } from './api.js';
-import ConnectionStatus from './ConnectionStatus.jsx';
-import FoodPreferences from './FoodPreferences.jsx';
-import MealCalendar from './MealCalendar.jsx';
-import SignIn from './SignIn.jsx';
-import TodayTomorrow from './TodayTomorrow.jsx';
-import Groceries, { nextDate } from './Groceries.jsx';
-import Purchases from './Purchases.jsx';
-import DemoBanner from './demo/DemoBanner.jsx';
-import { initialMealSelection, initialGroceryWindow } from './demo/navigation.js';
+
+import { nextDate } from '../lib/dates.js';
+import { api } from '../lib/api.js';
+import ConnectionStatus from '../components/ConnectionStatus.jsx';
+import FoodPreferences from '../features/meal-planning/FoodPreferences.jsx';
+import MealCalendar from '../features/meal-planning/MealCalendar.jsx';
+import SignIn from '../features/auth/SignIn.jsx';
+import TodayTomorrow from '../features/cook-schedule/TodayTomorrow.jsx';
+import Groceries from '../features/groceries/Groceries.jsx';
+import Purchases from '../features/groceries/Purchases.jsx';
+import DemoBanner from '../demo/DemoBanner.jsx';
+import { initialMealSelection, initialGroceryWindow } from '../demo/navigation.js';
 
 export default function App() {
   const [user, setUser] = useState(null);

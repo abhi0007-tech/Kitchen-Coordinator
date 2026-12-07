@@ -1,23 +1,11 @@
 import { useEffect, useState } from 'react';
-import { api } from './api.js';
-import DietaryChecks from './DietaryChecks.jsx';
 
-const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+import { RuleList, DAYS } from './RuleList.jsx';
+import { api } from '../../lib/api.js';
+import DietaryChecks from '../../components/DietaryChecks.jsx';
+
 const SLOTS = ['breakfast', 'lunch', 'dinner'];
 const blankRule = () => ({ description: '', category: 'grocery', strictness: 'required', schedule: 'always', weekdays: [], applies_on: '', meal_slots: [...SLOTS], weekly_count: '2', required_tags: [] });
-
-export function ruleTiming(rule) {
-  const when = rule.schedule === 'weekdays' ? rule.weekdays.map((day) => DAYS[day]).join(', ') : rule.schedule === 'date' ? rule.applies_on : 'Every day';
-  return `${when} · ${rule.meal_slots.join(', ')}${rule.category === 'weekly_target' ? ` · ${rule.weekly_count} per week` : ''}`;
-}
-
-export function RuleList({ rules, onEdit, onDelete, busy = false }) {
-  return rules.length ? <ul className="rule-list">{rules.map((rule) => <li key={rule.id}>
-    <div className="rule-meta"><span className={`badge ${rule.strictness}`}>{rule.strictness === 'target' ? 'Weekly target' : rule.strictness}</span><span className="hint">{rule.category === 'grocery' ? 'Grocery choice' : rule.category === 'dietary' ? 'Dietary rule' : 'Meal target'}</span></div>
-    <p className="rule-description">{rule.description}</p><p className="hint">{ruleTiming(rule)}</p>{rule.required_tags?.length > 0 && <p className="hint">Checks: {rule.required_tags.join(', ').replaceAll('_', ' ')}</p>}
-    {onEdit && <div className="button-row"><button className="text-button" disabled={busy} onClick={() => onEdit(rule)}>Edit</button><button className="text-button danger" disabled={busy} onClick={() => onDelete(rule)}>Remove</button></div>}
-  </li>)}</ul> : <p className="muted">No food rules added for this selection.</p>;
-}
 
 export default function FoodPreferences({ household }) {
   const [rules, setRules] = useState(null);

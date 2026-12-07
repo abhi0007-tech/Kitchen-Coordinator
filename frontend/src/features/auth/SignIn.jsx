@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { api } from './api.js';
-import DemoEntry from './demo/DemoEntry.jsx';
+
+import { api } from '../../lib/api.js';
+import DemoEntry from '../../demo/DemoEntry.jsx';
 
 export default function SignIn({ onSignIn }) {
   const [email, setEmail] = useState('');

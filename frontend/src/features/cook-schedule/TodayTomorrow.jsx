@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { api } from './api.js';
-import { displayTime } from './MealCalendar.jsx';
-import { SavedMenu } from './MealMenu.jsx';
+
+import { displayTime } from '../../lib/dates.js';
+import { SavedMenu } from '../recipes/SavedMenu.jsx';
+import { api } from '../../lib/api.js';
 import MealCompletion from './MealCompletion.jsx';
-import { initialScheduleDate } from './demo/navigation.js';
+import { initialScheduleDate } from '../../demo/navigation.js';
 
 export default function TodayTomorrow({ household, openMeal, checkIngredients }) {
   const [previewDate, setPreviewDate] = useState(() => initialScheduleDate(household));

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { api } from './api.js';
-import { newKey, rupees } from './PartyReview.jsx';
-import { SavedMenu } from './MealMenu.jsx';
-import DietaryChecks from './DietaryChecks.jsx';
-import DemoAssistantExamples from './demo/DemoAssistantExamples.jsx';
-import { requestDateHint } from './demo/navigation.js';
+
+import { newKey } from '../../lib/id.js';
+import { rupees } from '../../lib/format.js';
+import { SavedMenu } from '../recipes/SavedMenu.jsx';
+import { api } from '../../lib/api.js';
+import DietaryChecks from '../../components/DietaryChecks.jsx';
+import DemoAssistantExamples from '../../demo/DemoAssistantExamples.jsx';
+import { requestDateHint } from '../../demo/navigation.js';
 
 const balance = (row, unit) => row?.state === 'confirmed' ? `${row.quantity} ${unit}` : 'Unknown';
 const namesOut = (meal) => meal.usual_diners.filter((d) => meal.absent_diner_ids.includes(d.id)).map((d) => d.name).join(', ') || 'Nobody';

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+
 import { apiUrl } from './apiBase.js';
 
 test('API base preserves routes and same-origin session requests', () => {

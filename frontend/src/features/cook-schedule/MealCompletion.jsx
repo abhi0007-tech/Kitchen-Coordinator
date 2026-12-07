@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { api } from './api.js';
-import { newKey } from './PartyReview.jsx';
+
+import { newKey } from '../../lib/id.js';
+import { api } from '../../lib/api.js';
 
 export default function MealCompletion({ household, meal, onCompleted }) {
   const [draft, setDraft] = useState(null), [key, setKey] = useState(newKey);

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+
 const messages = { checking: 'Checking connection', connected: 'Database connected', unavailable: 'Connection unavailable' };
 
 export default function ConnectionStatus() {
