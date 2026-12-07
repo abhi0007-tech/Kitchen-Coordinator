@@ -1,0 +1,25 @@
+# React + FastAPI share one free web service. PostgreSQL is hosted on Neon.
+# DATABASE_URL is supplied privately at creation; never commit its value.
+services:
+  - type: web
+    name: kitchen-coordinator-demo
+    runtime: docker
+    plan: free
+    region: ohio
+    autoDeployTrigger: off
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: COOKIE_SECURE
+        value: 'true'
+      - key: DEMO_ENABLED
+        value: 'true'
+      - key: DEMO_AI_MODE
+        value: demo
+      - key: AI_MODEL_MODE
+        value: provider
+      - key: PORT
+        value: '10000'
