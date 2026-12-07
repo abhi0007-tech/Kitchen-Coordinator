@@ -3,6 +3,8 @@ import { api } from './api.js';
 import { RuleList } from './FoodPreferences.jsx';
 import MealMenu from './MealMenu.jsx';
 import DietaryChecks from './DietaryChecks.jsx';
+import PartyReview from './PartyReview.jsx';
+import MealCompletion from './MealCompletion.jsx';
 
 export function localDate(day = new Date()) { return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`; }
 function dateObject(value) { return new Date(`${value}T12:00:00`); }
@@ -82,6 +84,8 @@ function MealDetail({ meal, householdId, readOnly, onSaved, checkIngredients }) 
       </fieldset></form>}
       <MealMenu meal={meal} householdId={householdId} canPlan={readOnly} onSaved={onSaved} />
       {meal.menu.length > 0 && !meal.skipped && <button onClick={() => checkIngredients(meal.meal_date, meal.slot)}>{readOnly ? 'Check ingredients' : 'View ingredients'}</button>}
+      <MealCompletion household={{ id: householdId, role: readOnly ? 'cook' : 'household' }} meal={meal} onCompleted={async () => onSaved(await api(`/households/${householdId}/meals/${meal.meal_date}/${meal.slot}`))} />
+      {meal.is_party && <PartyReview household={{ id: householdId, role: readOnly ? 'cook' : 'household' }} meal={meal} />}
     </section><aside className="panel rules-aside"><p className="eyebrow">For this meal</p><h3>Household food rules</h3><RuleList rules={meal.applicable_rules} /><p className="hint">Required dietary rules are checked when the cook saves a menu. Weekly targets are advisory. Grocery choices are retained for purchasing.</p></aside>
   </div>;
 }

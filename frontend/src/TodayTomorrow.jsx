@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from './api.js';
 import { displayTime } from './MealCalendar.jsx';
 import { SavedMenu } from './MealMenu.jsx';
+import MealCompletion from './MealCompletion.jsx';
 
 export default function TodayTomorrow({ household, openMeal, checkIngredients }) {
   const [previewDate, setPreviewDate] = useState('');
@@ -27,6 +28,8 @@ export default function TodayTomorrow({ household, openMeal, checkIngredients })
         <p>Serving: <strong>{meal.serving_time ? displayTime(meal.serving_time) : 'Time needed'}</strong></p>
         {meal.dietary_rule && <p className="meal-rule">{meal.dietary_rule}</p>}
         <SavedMenu meal={meal} compact />
+        {meal.is_party && !meal.completed_at && <button onClick={() => openMeal(meal.meal_date, meal.slot)}>Open party review</button>}
+        <MealCompletion household={household} meal={meal} onCompleted={() => setRefresh((v) => v + 1)} />
         <button onClick={() => openMeal(meal.meal_date, meal.slot)}>{meal.completed_at ? 'Open completed meal' : household.role === 'cook' ? meal.menu.length ? 'Edit menu' : 'Choose dishes' : 'Open meal'}</button>
         {meal.menu.length > 0 && !meal.skipped && <button onClick={() => checkIngredients(meal.meal_date, meal.slot, schedule.days[0].date, schedule.days[schedule.days.length - 1].date)}>{household.role === 'cook' ? 'Check ingredients' : 'View ingredients'}</button>}
       </article>)}</div>

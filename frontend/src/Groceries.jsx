@@ -62,7 +62,7 @@ export default function Groceries({ household, focus, initialWindow, openGroceri
       {data.items.length === 0 && <p className="panel">{data.meal?.completed_at ? 'This meal is completed. Its ingredients no longer contribute to grocery demand.' : data.meal?.skipped ? 'This meal is skipped. No ingredients are allocated.' : 'No planned ingredient demand in this selection. Choose dishes in the meal calendar.'}</p>}
       <div className="ingredient-grid">{data.items.map((ingredient) => <IngredientCard key={`${ingredient.ingredient_key}-${ingredient.unit}`} item={ingredient} householdId={household.id} timezone={data.timezone} canEdit={canEdit} onSaved={saved} />)}</div>
       {!focus && data.notices.length > 0 && <details className="panel unplanned-meals"><summary>Meals still needing dishes ({data.notices.length})</summary><ul>{data.notices.map((meal) => <li key={`${meal.meal_date}-${meal.slot}`}>{meal.meal_date} · {meal.slot} — Choose dishes</li>)}</ul></details>}
-<ExternalOrders household={household} orders={data.orders} items={data.items} onSaved={saved} />
+      <button className="primary" onClick={() => openPurchases(window)}>Purchases & deliveries</button><ExternalOrders household={household} orders={data.orders} items={data.items} onSaved={saved} />
     </>}
   </section>;
 }
