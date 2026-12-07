@@ -13,6 +13,7 @@ from app.auth import router as auth_router
 from app.planning import router as planning_router
 from app.groceries import router as groceries_router
 from app.purchasing import router as purchasing_router
+from app.assistant import router as assistant_router
 
 
 @asynccontextmanager
@@ -30,6 +31,7 @@ app.include_router(auth_router)
 app.include_router(planning_router)
 app.include_router(groceries_router)
 app.include_router(purchasing_router)
+app.include_router(assistant_router)
 
 
 @app.middleware("http")
