@@ -1,5 +1,8 @@
 # Render Free + Neon Free
 
+[Configuration and server-side secrets](configuration.md) lists the supported
+variables and how to enable the live provider without exposing a key to React.
+
 The root `render.yaml` defines one **Free Docker web service**, in Ohio to match
 the supplied Neon's AWS US East (Ohio) region. React and FastAPI share its HTTPS
 origin. PostgreSQL stays on Neon; the Blueprint creates no Render database or

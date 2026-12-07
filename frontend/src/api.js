@@ -1,3 +1,5 @@
+import { apiUrl } from './apiBase.js';
+
 export class ApiError extends Error {
   constructor(message, status, detail) { super(message); this.status = status; this.detail = detail; }
 }
@@ -5,7 +7,7 @@ export class ApiError extends Error {
 export async function api(path, { body, ...options } = {}) {
   let response;
   try {
-    response = await fetch(`/api${path}`, {
+    response = await fetch(apiUrl(path), {
       ...options, credentials: 'same-origin', cache: 'no-store',
       headers: { 'Content-Type': 'application/json', ...options.headers },
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),

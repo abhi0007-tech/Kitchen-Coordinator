@@ -1,6 +1,5 @@
 """One server-side, configurable structured model; no provider errors or keys leak."""
 import json
-import os
 
 import httpx
 from fastapi import Depends
@@ -8,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.auth import current_user
 from app.database import get_db
 from app.models import User
+from app.config import ConfigurationError, get_settings
 
 
 class ModelUnavailable(Exception):
@@ -18,14 +18,16 @@ class ProviderModel:
     mode = 'provider'
 
     def complete(self, schema, instructions, payload):
-        key = os.getenv('LLM_API_KEY') or os.getenv('OPENAI_API_KEY')
-        if not key:
-            raise ModelUnavailable('The assistant is not configured. Manual forms are available.')
+        try:
+            settings = get_settings()
+            key = settings.require_provider_key()
+        except ConfigurationError as error:
+            raise ModelUnavailable(f'The assistant is not configured. {error} Manual forms are available.') from None
         try:
             with httpx.Client(timeout=httpx.Timeout(30, connect=5), follow_redirects=False) as client:
-                response = client.post(os.getenv('LLM_BASE_URL', 'https://api.openai.com/v1').rstrip('/') + '/chat/completions',
+                response = client.post(settings.llm_base_url + '/chat/completions',
                     headers={'Authorization': f'Bearer {key}'}, json={
-                        'model': os.getenv('LLM_MODEL', 'gpt-4o-mini'), 'store': False,
+                        'model': settings.llm_model, 'store': False,
                         'messages': [{'role': 'system', 'content': instructions},
                                      {'role': 'user', 'content': json.dumps(payload, default=str)}],
                         'response_format': {'type': 'json_schema', 'json_schema': {

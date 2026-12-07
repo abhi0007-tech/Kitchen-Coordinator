@@ -20,6 +20,14 @@ from app.main import app
 from app.seed import DEMO_PASSWORD, seed_demo
 
 
+@pytest.fixture(autouse=True)
+def no_paid_provider_key(monkeypatch):
+    # Provider adapter tests supply a dummy key and fake HTTP client explicitly.
+    monkeypatch.delenv('LLM_API_KEY', raising=False)
+    monkeypatch.delenv('OPENAI_API_KEY', raising=False)
+    monkeypatch.setenv('LLM_REQUIRED', 'false')
+
+
 @pytest.fixture(scope="session")
 def test_engine():
     schema = f"kc_test_{uuid4().hex}"

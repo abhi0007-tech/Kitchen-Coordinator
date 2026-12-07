@@ -1,6 +1,7 @@
 """Use the application's settings and engine for migrations."""
 
 from alembic import context
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import Base, engine
 from app import models  # Register all model tables before autogeneration.
@@ -32,6 +33,8 @@ def run_migrations_online():
             context.configure(connection=connection, target_metadata=target_metadata)
             with context.begin_transaction():
                 context.run_migrations()
+    except SQLAlchemyError:
+        raise RuntimeError('Database migration failed. Check DATABASE_URL and database availability.') from None
     finally:
         engine.dispose()
 

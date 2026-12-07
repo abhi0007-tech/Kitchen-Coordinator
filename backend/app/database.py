@@ -4,10 +4,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy.orm import Session
 
-from app.config import DATABASE_URL
+from app.config import get_settings
 
 engine = create_engine(
-    DATABASE_URL,
+    get_settings().require_database_url(),
     pool_pre_ping=True,
     pool_timeout=3,
     connect_args={

@@ -2,7 +2,6 @@
 
 import hashlib
 import hmac
-import os
 import secrets
 from datetime import datetime, timedelta, timezone
 
@@ -11,6 +10,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.config import get_settings
 from app.models import Household, LoginSession, Membership, User
 from app.schemas import LoginInput
 
@@ -86,7 +86,7 @@ def login(data: LoginInput, response: Response, request: Request, db: Session = 
                         expires_at=datetime.now(timezone.utc) + timedelta(seconds=SESSION_SECONDS)))
     db.commit()
     response.set_cookie(COOKIE, token, max_age=SESSION_SECONDS, httponly=True,
-                        samesite="strict", secure=os.getenv("COOKIE_SECURE", "false").lower() == "true", path="/api")
+                        samesite="strict", secure=get_settings().cookie_secure, path="/api")
     return user_view(user, db)
 
 

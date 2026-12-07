@@ -1,5 +1,4 @@
 """Private household/user drafts; no AI node can commit kitchen data."""
-import os
 import re
 from datetime import datetime
 from uuid import uuid4
@@ -17,6 +16,7 @@ from app.assistant_schemas import (AssistantIntent, Clarification, MessageInput,
 from app.assistant_service import (Resolver, model_context, build_preview, fingerprint,
                                    apply_proposal, check_permissions)
 from app.database import get_db
+from app.config import get_settings
 from app.models import AssistantDraft, Diner, Household, User
 from app.planning import current_time
 from app.purchasing import digest, lock_household
@@ -111,7 +111,7 @@ def config(household_id: int, user: User = Depends(current_user), db: Session = 
     require_household(household_id, user, db)
     from app.demo.integration import model_mode
     mode = model_mode(db, user.id)
-    return {'mode': mode, 'available': mode == 'demo' or bool(os.getenv('LLM_API_KEY') or os.getenv('OPENAI_API_KEY'))}
+    return {'mode': mode, 'available': mode == 'demo' or get_settings().provider_available}
 
 
 @router.get('/drafts')

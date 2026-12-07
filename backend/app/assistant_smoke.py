@@ -1,14 +1,12 @@
 """Explicit optional live provider smoke; synthetic input, no database writes."""
-import os
-
-from app import config  # Load the root environment, without printing it.
+from app.config import get_settings
 from app.assistant_graph import PANTRY
 from app.assistant_model import ProviderModel, ModelUnavailable
 from app.assistant_schemas import Extraction
 
 
 def main():
-    if not (os.getenv('LLM_API_KEY') or os.getenv('OPENAI_API_KEY')):
+    if not get_settings().provider_available:
         print('SKIPPED live provider smoke: no backend provider key is configured.')
         return
     try:

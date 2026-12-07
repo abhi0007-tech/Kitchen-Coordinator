@@ -1,6 +1,5 @@
 from contextlib import asynccontextmanager
-import os
-from pathlib import Path
+import logging
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -9,6 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import engine
+from app.config import get_settings
 from app.auth import router as auth_router
 from app.planning import router as planning_router
 from app.groceries import router as groceries_router
@@ -19,6 +19,10 @@ from app.demo.routes import router as demo_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    get_settings().validate_api()
+    # HTTP debug logs can include Authorization headers.
+    logging.getLogger('httpx').setLevel(logging.WARNING)
+    logging.getLogger('httpcore').setLevel(logging.WARNING)
     yield
     engine.dispose()
 
@@ -75,6 +79,6 @@ def health():
 
 # The deploy image serves the built frontend and API at one HTTPS origin.
 # Keep this mount last so it never intercepts an API route.
-frontend_dist = Path(os.getenv('FRONTEND_DIST', Path(__file__).resolve().parents[2] / 'frontend' / 'dist'))
+frontend_dist = get_settings().frontend_dist
 if frontend_dist.is_dir():
     app.mount('/', StaticFiles(directory=frontend_dist, html=True), name='frontend')

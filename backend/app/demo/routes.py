@@ -1,5 +1,4 @@
 """Capability-scoped entry and role switching for isolated demos."""
-import os
 import secrets
 from datetime import datetime, timedelta
 from typing import Literal
@@ -9,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.auth import SESSION_SECONDS, current_user, token_hash, require_household
 from app.database import get_db
+from app.config import get_settings
 from app.models import User
 from app.planning import current_time
 from app.demo.models import DemoSession
@@ -21,7 +21,7 @@ DEMO_COOKIE = 'kitchen_demo'
 
 @router.post('/start')
 def start(request: Request, response: Response, now: datetime = Depends(current_time), db: Session = Depends(get_db)):
-    if os.getenv('DEMO_ENABLED', 'true').lower() != 'true':
+    if not get_settings().demo_enabled:
         raise HTTPException(404, 'Demo is disabled.')
     capability = request.cookies.get(DEMO_COOKIE)
     row = db.scalar(select(DemoSession).where(DemoSession.token_hash == token_hash(capability)).with_for_update()) if capability else None
@@ -33,7 +33,7 @@ def start(request: Request, response: Response, now: datetime = Depends(current_
                           expires_at=now + timedelta(seconds=SESSION_SECONDS))
         db.add(row); db.flush()
     response.set_cookie(DEMO_COOKIE, capability, max_age=max(0, int((row.expires_at - now).total_seconds())),
-                        httponly=True, samesite='strict', secure=os.getenv('COOKIE_SECURE', 'false').lower() == 'true', path='/api')
+                        httponly=True, samesite='strict', secure=get_settings().cookie_secure, path='/api')
     return issue_login(db, request, response, row)
 
 

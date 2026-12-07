@@ -79,6 +79,11 @@ path. No assistant message places an external order.
 
 ## Run locally (Windows PowerShell)
 
+See [Configuration and secrets](docs/configuration.md) for backend-only provider
+keys, environment precedence, public frontend settings, production secret
+injection, and checks that use dummy credentials. Existing run commands below
+remain valid.
+
 Requires Docker Desktop's Linux engine, Python 3.10+ and Node 20.19+ or 22.12+.
 From the repository root:
 

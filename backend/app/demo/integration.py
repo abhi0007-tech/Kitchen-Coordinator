@@ -1,5 +1,5 @@
 """Small integration points used by normal sign-in and assistant code."""
-import os
+from app.config import get_settings
 from datetime import timedelta
 from app.demo.sessions import demo_for_user, metadata
 
@@ -14,7 +14,8 @@ def decorate_user_view(db, user_id, view):
 
 
 def model_mode(db, user_id):
-    return os.getenv('DEMO_AI_MODE', 'demo') if demo_for_user(db, user_id) else os.getenv('AI_MODEL_MODE', 'provider')
+    settings = get_settings()
+    return settings.demo_ai_mode if demo_for_user(db, user_id) else settings.ai_model_mode
 
 
 def configured_model(db, user_id, provider_factory):

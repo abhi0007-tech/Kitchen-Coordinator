@@ -1,8 +1,8 @@
 """Demo capability lookup and login issuance."""
-import os
 import secrets
 from sqlalchemy import delete, or_, select
 from app.models import LoginSession, User
+from app.config import get_settings
 from app.demo.models import DemoSession
 
 def demo_for_user(db, user_id):
@@ -24,7 +24,7 @@ def issue_login(db, request, response, row):
     db.add(LoginSession(token_hash=token_hash(token), user_id=user_id, expires_at=row.expires_at))
     db.commit()
     response.set_cookie(COOKIE, token, max_age=SESSION_SECONDS, httponly=True, samesite='strict',
-                        secure=os.getenv('COOKIE_SECURE', 'false').lower() == 'true', path='/api')
+                        secure=get_settings().cookie_secure, path='/api')
     return user_view(db.get(User, user_id), db)
 
 

@@ -3,7 +3,8 @@ WORKDIR /build
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ ./
-RUN npm run build
+ARG VITE_API_BASE_URL=/api
+RUN VITE_API_BASE_URL="$VITE_API_BASE_URL" npm run build
 
 FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8001

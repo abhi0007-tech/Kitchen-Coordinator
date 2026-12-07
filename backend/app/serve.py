@@ -1,13 +1,14 @@
 """Container entry point: migrate under a database lock, then serve one origin."""
-import os
 from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 import uvicorn
 
 from app.database import engine
+from app.config import get_settings
 
 
 def prepare():
@@ -20,5 +21,10 @@ def prepare():
 
 
 if __name__ == '__main__':
-    prepare()
-    uvicorn.run('app.main:app', host='0.0.0.0', port=int(os.getenv('PORT', '8001')))
+    settings = get_settings()
+    settings.validate_api()
+    try:
+        prepare()
+    except SQLAlchemyError:
+        raise SystemExit('Database initialization failed. Check DATABASE_URL and database availability.') from None
+    uvicorn.run('app.main:app', host='0.0.0.0', port=settings.port)
