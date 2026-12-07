@@ -5,6 +5,7 @@ import MealMenu from './MealMenu.jsx';
 import DietaryChecks from './DietaryChecks.jsx';
 import PartyReview from './PartyReview.jsx';
 import MealCompletion from './MealCompletion.jsx';
+import AssistantPanel from './AssistantPanel.jsx';
 
 export function localDate(day = new Date()) { return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`; }
 function dateObject(value) { return new Date(`${value}T12:00:00`); }
@@ -41,7 +42,7 @@ export default function MealCalendar({ household, initialSelection, checkIngredi
   const selected = meals?.find((meal) => meal.slot === slot);
   return <section aria-labelledby="calendar-title">
     <div className="section-heading"><div><h2 id="calendar-title">Your meal calendar</h2><p className="muted">{readOnly ? 'Saved plans, serving times, and portions for your kitchen.' : 'Plan who’s home, who’s out, and who’s joining.'}</p></div><button type="button" onClick={() => { setRefresh((value) => value + 1); setNotice(''); }}>Refresh plan</button></div>
-    <div className="calendar-navigation"><label>Choose a date<input type="date" required value={day} onChange={(e) => chooseDay(e.target.value)} /></label><span className="muted">{dateObject(day).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</span></div>
+    <AssistantPanel household={household} context={{ surface: readOnly ? 'meal' : 'calendar', meal_date: day, slot }} onApplied={() => setRefresh((value) => value + 1)} /><div className="calendar-navigation"><label>Choose a date<input type="date" required value={day} onChange={(e) => chooseDay(e.target.value)} /></label><span className="muted">{dateObject(day).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</span></div>
     <div className="week-strip" aria-label="Days of this week">{weekFor(day).map((date) => <button type="button" key={localDate(date)} aria-pressed={day === localDate(date)} onClick={() => chooseDay(localDate(date))}><span>{date.toLocaleDateString(undefined, { weekday: 'short' })}</span><strong>{date.getDate()}</strong></button>)}</div>
     {notice && <p className="success" role="status">{notice}</p>}{error && <p className="error" role="alert">{error} <button onClick={() => setRefresh((value) => value + 1)}>Retry</button></p>}{!meals && !error && <p role="status">Loading meals…</p>}
     {meals && <><div className="meal-cards" aria-label="Meal slots">{meals.map((meal) => <button key={meal.slot} className={`meal-card ${meal.skipped ? 'is-skipped' : ''}`} aria-pressed={slot === meal.slot} onClick={() => { setSlot(meal.slot); setNotice(''); }}>

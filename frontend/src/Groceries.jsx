@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from './api.js';
 import { RuleList } from './FoodPreferences.jsx';
 import { estimateTime } from './MealMenu.jsx';
+import AssistantPanel from './AssistantPanel.jsx';
 
 export function householdDate(timezone) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -52,7 +53,7 @@ export default function Groceries({ household, focus, initialWindow, openGroceri
     <div className="section-heading"><div><p className="eyebrow">Shared household pantry & incoming orders</p><h2 id="groceries-title">{focus ? 'Check ingredients' : 'Grocery list'}</h2><p className="muted">{focus ? `${focus.date} · ${focus.slot} · Ingredients for the saved menu.` : 'One shared plan across upcoming meals, in cooking order.'}</p></div>
       <div className="button-row">{focus && <button className="primary" onClick={() => openGroceries(window)}>Open grocery list</button>}<button onClick={() => setRefresh((value) => value + 1)}>Recalculate</button></div>
     </div>
-    <div className="planning-window panel"><label>Planning from<input type="date" value={window.start} onChange={(event) => changeWindow('start', event.target.value)} /></label><label>Through<input type="date" value={window.end} onChange={(event) => changeWindow('end', event.target.value)} /></label><p className="hint">Both screens share this window. Earlier dishes use confirmed stock and eligible incoming quantities first. Recalculating does not consume physical stock.</p></div>
+    {canEdit && <AssistantPanel household={household} context={{ surface: 'pantry', meal_date: focus?.date || window.start, slot: focus?.slot || null }} onApplied={() => saved('Assistant changes saved. Shared ingredient coverage recalculated.')} />}<div className="planning-window panel"><label>Planning from<input type="date" value={window.start} onChange={(event) => changeWindow('start', event.target.value)} /></label><label>Through<input type="date" value={window.end} onChange={(event) => changeWindow('end', event.target.value)} /></label><p className="hint">Both screens share this window. Earlier dishes use confirmed stock and eligible incoming quantities first. Recalculating does not consume physical stock.</p></div>
     {notice && <p role="status" className="success">{notice}</p>}
     {error && <p role="alert" className="error">{error} <button onClick={() => setRefresh((value) => value + 1)}>Retry</button></p>}
     {!data && !error && <p role="status">Checking the shared ingredient plan…</p>}
