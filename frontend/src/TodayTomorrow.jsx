@@ -3,9 +3,10 @@ import { api } from './api.js';
 import { displayTime } from './MealCalendar.jsx';
 import { SavedMenu } from './MealMenu.jsx';
 import MealCompletion from './MealCompletion.jsx';
+import { initialScheduleDate } from './demo/navigation.js';
 
 export default function TodayTomorrow({ household, openMeal, checkIngredients }) {
-  const [previewDate, setPreviewDate] = useState('');
+  const [previewDate, setPreviewDate] = useState(() => initialScheduleDate(household));
   const [schedule, setSchedule] = useState(null);
   const [error, setError] = useState('');
   const [refresh, setRefresh] = useState(0);

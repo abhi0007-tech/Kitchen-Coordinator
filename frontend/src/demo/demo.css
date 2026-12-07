@@ -1,0 +1,6 @@
+.demo-entry { border-top: 1px solid var(--border, #d6e0d9); padding-top: 1rem; margin-top: 1.75rem; }
+.demo-entry > .muted { margin-top: 0; }
+.demo-banner { margin-bottom: 1rem; }
+.demo-banner .button-row { margin: .75rem 0; flex-wrap: wrap; }
+.demo-banner button[aria-pressed="true"] { background: #174b35; color: white; }
+.demo-banner p { overflow-wrap: anywhere; }

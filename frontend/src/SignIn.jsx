@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { api } from './api.js';
+import DemoEntry from './demo/DemoEntry.jsx';
 
 export default function SignIn({ onSignIn }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  const [demoBusy, setDemoBusy] = useState(false);
   const [error, setError] = useState('');
   async function submit(event) {
     event.preventDefault(); setBusy(true); setError('');
@@ -18,7 +20,8 @@ export default function SignIn({ onSignIn }) {
     <form onSubmit={submit}>
       <label>Email<input type="email" autoComplete="username" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} /></label>
       <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></label>
-      {error && <p role="alert" className="error">{error}</p>}<button className="primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+      {error && <p role="alert" className="error">{error}</p>}<button className="primary" disabled={busy || demoBusy}>{busy ? 'Signing in…' : 'Sign in'}</button>
     </form>
+    <DemoEntry onSignIn={onSignIn} disabled={busy} onBusyChange={setDemoBusy} />
   </section>;
 }
