@@ -1,2 +1,163 @@
-# Kitchen-Coordinator
-A public repository for Kitchen Coordinator.
+# Kitchen Coordinator
+
+A full-stack meal planning app that connects a household and its cook through
+one shared calendar, ingredient plan, and grocery list.
+
+Built with **React, FastAPI, PostgreSQL, and LangGraph**.
+
+[Try the scenario](#try-the-demo) · [Architecture](#architecture) ·
+[Run locally](#run-locally) ·
+[Deploy to Render](https://render.com/deploy?repo=https://github.com/abhi0007-tech/Kitchen-Coordinator)
+
+## Features
+
+- **Household meal calendar:** manage diners, absences, guests, skipped meals,
+  party times, budgets, and dietary requirements.
+- **Recipe planning:** validate mandatory dietary rules, scale each dish to the
+  current headcount, and estimate a sequential cooking schedule.
+- **Shared pantry and groceries:** convert compatible units and allocate stock
+  and on-time deliveries across meals without double-counting supply.
+- **Approvals and inventory:** review party plans and spending, record external
+  purchases and partial deliveries, and deduct reviewed usage on meal completion.
+- **Kitchen assistant:** turn requests into structured, editable previews with
+  clarification, confirmation, stale-preview checks, and safe retries.
+- **Isolated demo sessions:** explore both Household and Cook roles in a private
+  four-person kitchen with saved edits preserved on refresh.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    UI["React dashboards"] -->|"Session-authenticated /api"| API["FastAPI"]
+    API --> DB[("PostgreSQL")]
+    API --> GRAPH["LangGraph workflow"]
+    GRAPH --> MODEL["Configured LLM or offline demo model"]
+    GRAPH -->|"Structured proposals"| API
+```
+
+| Layer | Technology and responsibility |
+| --- | --- |
+| Frontend | React with JavaScript/JSX and Vite; household and cook dashboards |
+| API | FastAPI and Pydantic; authentication, permissions, validation, and calculations |
+| Persistence | PostgreSQL, SQLAlchemy, psycopg, and Alembic migrations |
+| Assistant | LangGraph with household-request, meal-planning, and pantry/grocery steps |
+| Deployment | Docker with a single frontend/API origin; Render and Rancher configuration |
+
+The model interprets requests and proposes recipes. FastAPI resolves household
+records and calculates portions, ingredient quantities, cooking times, stock
+coverage, spending limits, and approval state. Drafts stay private to the
+signed-in identity and household; kitchen data changes only after confirmation.
+
+Provider credentials remain on the server. Try demo uses labelled offline
+responses for repeatable examples; the same workflow supports a configured
+OpenAI-compatible provider. See [Configuration and secrets](docs/configuration.md).
+
+Pantry observations replace measured balances. “Enough for tonight” records
+meal-specific coverage without inventing stock for later meals. Purchases are
+made externally and recorded in the app; receipt and meal-completion retries
+apply stock changes once.
+
+## Try the demo
+
+Run the app locally, then select **Try demo** below the sign-in form. No account
+is needed. The session includes Anita, Rahul, Meera, and Arjun, with Priya as the
+assigned cook. Use the **Household / Cook** buttons to switch roles.
+
+1. **Household → Saturday dinner → Use Saturday example → Preview request.**
+   Review eight additional guests, a vegetarian dinner at 7 PM, and a ₹3,000
+   budget. Confirm the change from **4 to 12 diners**.
+2. **Cook → Saturday dinner.** Select **Dal tadka**, then **Jeera rice**, and
+   save the menu. The backend calculates **600 g dal**, **900 g rice**, and
+   **6 g cumin**. Estimated starts are **5:55 PM** and **6:35 PM**.
+3. **Check ingredients → Open grocery list.** Friday already needs 150 g rice.
+   With 500 g on hand and a 300 g delivery due Saturday at 5 PM, the shared
+   list shows **250 g rice to buy**.
+4. **Household → Saturday dinner.** Change additional guests from eight to six
+   and save. Both roles now show **10 diners**, the saved menu needs **750 g
+   rice**, and the shared purchase quantity becomes **100 g**.
+5. Refresh to check persistence. Select **Try a clarification** and answer
+   “eight total” to explore the assistant's preview flow.
+
+The banner displays explicit Friday/Saturday scenario dates. Use separate
+browser profiles or normal/private sessions to explore independent demo
+households; tabs in one profile share the same session.
+
+[80-second walkthrough script](docs/reviewer-walkthrough.md)
+
+## Run locally
+
+Prerequisites: Python 3.12, Node.js 22, and Docker Desktop with Linux containers.
+The commands below use Windows PowerShell.
+
+```powershell
+git clone https://github.com/abhi0007-tech/Kitchen-Coordinator.git
+cd Kitchen-Coordinator
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
+docker compose up -d --wait db
+cd backend
+..\.venv\Scripts\python.exe -m alembic upgrade head
+..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8001
+```
+
+In a second terminal, from the repository root:
+
+```powershell
+cd frontend
+npm.cmd ci
+npm.cmd run dev
+```
+
+| Service | Local URL |
+| --- | --- |
+| App | http://127.0.0.1:5173 |
+| API health | http://127.0.0.1:8001/api/health |
+| API documentation | http://127.0.0.1:8001/docs |
+
+Vite proxies `/api` to FastAPI on port 8001. PostgreSQL persists in a named
+Docker volume. The root environment example supplies matching local database
+settings; optional provider settings belong in ignored `backend/.env`.
+See the [configuration guide](docs/configuration.md) for precedence, public
+frontend variables, and production secrets.
+
+## Tests
+
+Backend integration tests use an isolated PostgreSQL schema and fake providers.
+Coverage includes household isolation, dietary validation, recipe scaling,
+stock allocation, approvals, stale drafts, and duplicate confirmations,
+receipts, and meal completions.
+
+From `backend/`:
+
+```powershell
+..\.venv\Scripts\python.exe -m pytest -q --tb=short
+..\.venv\Scripts\python.exe -m alembic check
+..\.venv\Scripts\python.exe -m app.reviewer_smoke --url http://127.0.0.1:5173
+```
+
+The HTTP smoke expects the app and Vite server to be running and creates its
+own demo sessions. From `frontend/`:
+
+```powershell
+npm.cmd test
+npm.cmd run build
+```
+
+Automated tests require no paid model key. The optional
+`python -m app.assistant_smoke` command makes a live provider request when a
+server-side key is configured.
+
+## Deployment
+
+The Docker image builds React and serves it alongside FastAPI. The container
+runs migrations before starting the API.
+
+- [Render + Neon deployment](docs/render-deployment.md)
+- [Deploy this repository to Render](https://render.com/deploy?repo=https://github.com/abhi0007-tech/Kitchen-Coordinator)
+- [Rancher deployment](docs/deployment.md)
+- [Configuration and secrets](docs/configuration.md)
+- [Contributing](CONTRIBUTING.md)
+
+External checkout, account registration/invitations, and automated demo-data
+cleanup are outside the current scope.
