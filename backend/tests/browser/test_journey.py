@@ -3,6 +3,10 @@
 import re
 
 from playwright.sync_api import expect
+from sqlalchemy import delete
+from sqlalchemy.orm import Session
+
+from app.features.households.models import Membership
 
 SATURDAY = '2026-12-05'
 
@@ -132,3 +136,26 @@ def test_two_roles_purchase_retry_and_headcount_change(browser_app, pages):
     # The incoming line remains 650 g; reduced future demand only allocates 500 g.
     expect(cook.locator('.delivery-line').filter(has_text='Outstanding 650')).to_have_count(1)
     assert cook.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+
+
+def test_open_cook_page_loses_access_after_assignment_ends(browser_app, pages, test_engine):
+    owner, cook = pages
+    sign_in(owner, browser_app, 'owner')
+    sign_in(cook, browser_app, 'cook')
+    expect(cook.get_by_role('heading', name='Today & Tomorrow', exact=True)).to_be_visible()
+    with Session(test_engine) as db:
+        db.execute(delete(Membership).where(Membership.household_id == browser_app['household_id'],
+                                            Membership.user_id == browser_app['cook_id']))
+        db.commit()
+    # An old, still-open page cannot read more household data. Its failed API
+    # response also clears the displayed schedule, without waiting for polling.
+    with cook.expect_response(lambda r: '/schedule' in r.url) as denied:
+        cook.get_by_role('button', name='Refresh schedule', exact=True).click()
+    assert denied.value.status == 404
+    expect(cook.get_by_role('heading', name='Choose a household', exact=True)).to_be_visible()
+    expect(cook.locator('.schedule-day')).to_have_count(0)
+    assert cook.context.request.put(
+        f"{browser_app['url']}/api/households/{browser_app['household_id']}/pantry",
+        data={'ingredient': 'rice', 'unit': 'g', 'state': 'confirmed', 'quantity': '999'}).status == 404
+    owner.reload()
+    expect(owner.get_by_role('heading', name=browser_app['name'], exact=True)).to_be_visible()

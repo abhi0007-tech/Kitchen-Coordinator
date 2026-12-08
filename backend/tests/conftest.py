@@ -8,6 +8,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
+import httpx
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
@@ -30,6 +31,29 @@ def no_paid_provider_key(monkeypatch):
     # Pin test modes so no user's private provider settings affect this suite.
     monkeypatch.setenv('AI_MODEL_MODE', 'provider')
     monkeypatch.setenv('DEMO_AI_MODE', 'demo')
+
+
+@pytest.fixture(autouse=True)
+def offline_http(monkeypatch):
+    # MockTransport and TestClient remain usable. Accidentally constructing a
+    # real provider client must fail before DNS, network traffic or paid work.
+    original = httpx.HTTPTransport.handle_request
+    async_original = httpx.AsyncHTTPTransport.handle_async_request
+
+    def check(request):
+        if request.url.host not in {'localhost', '127.0.0.1', '::1'}:
+            raise AssertionError('External HTTP is disabled in offline tests; inject a fake provider.')
+
+    def send(self, request):
+        check(request)
+        return original(self, request)
+
+    async def async_send(self, request):
+        check(request)
+        return await async_original(self, request)
+
+    monkeypatch.setattr(httpx.HTTPTransport, 'handle_request', send)
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, 'handle_async_request', async_send)
 
 
 @pytest.fixture(scope="session")
