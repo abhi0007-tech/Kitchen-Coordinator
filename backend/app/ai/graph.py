@@ -57,16 +57,21 @@ def merge(previous, extracted, context):
 
 
 def run_workflow(model, context, messages, previous, prepare_planning):
-    payload = {'context': context, 'messages': messages, 'previous_intent': previous}
+    # Strip persistence keys and prior model prose from extraction history.
+    safe_messages = [{'role': row['role'], 'content': row['content']} for row in messages]
+    safe_previous = {key: value for key, value in (previous or {}).items() if key not in ('menus', 'question')}
+    payload = {'context': context, 'messages': safe_messages, 'previous_intent': safe_previous}
 
     def extract(state):
-        value = model.complete(Extraction, HOUSEHOLD, payload)
+        value = model.complete(Extraction, HOUSEHOLD, {**payload, 'context': {
+            key: value for key, value in context.items() if key != 'ingredients'}})
         intent = merge(previous, value, context)
         return {'intent': intent, 'question': value.question, 'steps': ['Household Request Agent']}
 
     def pantry(state):
         current = state.get('intent', previous)
-        value = model.complete(Extraction, PANTRY, {**payload, 'previous_intent': current})
+        value = model.complete(Extraction, PANTRY, {**payload, 'previous_intent': current, 'context': {
+            key: value for key, value in context.items() if key not in ('diners', 'signed_in_name')}})
         intent = merge(current, value, context)
         return {'intent': intent, 'question': value.question,
                 'steps': state.get('steps', []) + ['Pantry & Grocery Agent']}
@@ -76,7 +81,8 @@ def run_workflow(model, context, messages, previous, prepare_planning):
             planning_context = prepare_planning(AssistantIntent.model_validate(state['intent']))
         except Clarification as error:
             return {'question': error.question}
-        value = model.complete(MenuOutput, PLANNING, {**payload, 'intent': state['intent'], 'planning': planning_context})
+        value = model.complete(MenuOutput, PLANNING, {
+            'context': {'timezone': context['timezone']}, 'planning': planning_context})
         intent = {**state['intent'], 'menus': value.model_dump(mode='json')['menus']}
         return {'intent': intent, 'steps': state['steps'] + ['Meal Planning Agent']}
 

@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
 from app.ai.schemas import Clarification
+from app.ai.context import extraction_context, planning_context
 from app.core.auth import require_cook, require_household
 from app.core.quantities import decimal_text
 from app.features.groceries.models import ExternalOrderLine
@@ -183,7 +184,9 @@ class Resolver:
                           and not any(ingredient_key(i['name']) in exclude for i in recipe['ingredients'])
                           and (not request.available_minutes or recipe['total_minutes'] <= request.available_minutes)]
             if not candidates:
-                raise Clarification('No catalog dish fits all current rules, unavailable ingredients and time. Which constraint can change?')
+                raise Clarification('No eligible catalog dish meets the current dietary, ingredient and time constraints. Choose dishes manually, allow more preparation time, or ask the household to review its rules. Which option would you like?')
+            existing_ids = {recipe['id'] for recipe in meal['menu']}
+            candidates = sorted(candidates, key=lambda recipe: (recipe['id'] not in existing_ids, recipe['id']))[:30]
             requested[key] = (request, {r['id'] for r in candidates})
             planning.append({'meal_date': key[0], 'slot': key[1], 'portions': meal['portions'],
                              'serving_time': meal['serving_time'], 'is_party': meal['is_party'],
@@ -193,17 +196,30 @@ class Resolver:
                              'candidates': candidates})
 
         if include_menus:
+            suggested_targets = set()
             for suggestion in intent.menus:
                 key = self.target(suggestion.date_text, suggestion.slot)
                 if key not in requested:
                     raise HTTPException(422, 'The suggested menu must target one of the requested meals.')
+                if key in suggested_targets:
+                    raise HTTPException(422, 'Return one ordered menu per requested meal.')
+                suggested_targets.add(key)
                 request, allowed = requested[key]
-                recipes = [self.recipe(name) for name in suggestion.recipe_names]
+                if suggestion.recipe_ids:
+                    if not set(suggestion.recipe_ids).issubset(self.catalog):
+                        raise HTTPException(422, 'The suggested recipe ID is not in the household recipe collection. Choose dishes manually or request another suggestion.')
+                    recipes = [self.catalog[recipe_id] for recipe_id in suggestion.recipe_ids]
+                else:
+                    recipes = [self.recipe(name) for name in suggestion.recipe_names]
                 if len({r['id'] for r in recipes}) != len(recipes) or not {r['id'] for r in recipes}.issubset(allowed):
                     raise HTTPException(422, 'The suggested menu conflicts with dietary rules, unavailable ingredients, or the allowed recipe collection.')
                 minutes = sum(r['total_minutes'] for r in recipes)
                 if request.available_minutes and minutes > request.available_minutes:
                     raise HTTPException(422, f'This sequential menu needs {minutes} minutes; only {request.available_minutes} are available.')
+                # Canonical references keep existing saved drafts/edit controls
+                # compatible; only verified IDs reach the menu write service.
+                suggestion.recipe_names = [recipe['slug'] for recipe in recipes]
+                suggestion.recipe_ids = []
                 apply = self.member.role == 'cook'
                 operations['menus'].append({'date': key[0], 'slot': key[1], 'recipe_ids': [r['id'] for r in recipes],
                                             'apply': apply, 'reason': suggestion.reason,
@@ -215,7 +231,7 @@ class Resolver:
                 operations['notes'].append(f'{key[0]} {key[1]}: {self.projected[key]["portions"]} servings per dish; {minutes} minutes sequentially. Weekly targets are advisory.')
                 if self.before[key]['menu_conflicts']:
                     operations['notes'].extend(c['message'] for c in self.before[key]['menu_conflicts'])
-            if requested and not intent.menus:
+            if set(requested) != suggested_targets:
                 raise Clarification('No fitting menu was returned. Would you like to change the available time or choose dishes manually?')
 
         seen = set()
@@ -287,20 +303,11 @@ class Resolver:
             raise HTTPException(422, 'Keep one draft within a 30-day meal window.')
         start = start - timedelta(days=1) if start > date.min else start
         operations['window'] = {'start': start.isoformat(), 'end': end.isoformat()}
-        return operations, {'meals': jsonable_encoder(planning)}
+        return operations, jsonable_encoder(planning_context(planning, self.pantry))
 
 
 def model_context(resolver):
-    context = resolver.context
-    selected = None
-    if context.get('meal_date') and context.get('slot'):
-        key = resolver.target(context['meal_date'], context['slot'])
-        selected = resolver.before[key]
-    return jsonable_encoder({**context, 'today': resolver.anchor, 'timezone': resolver.house.timezone,
-                             'role': resolver.member.role, 'signed_in_name': resolver.user.name,
-                             'diners': [{'name': d.name, 'meal_slots': d.meal_slots} for d in resolver.diners],
-                             'selected_meal': selected, 'recipes': resolver.recipes,
-                             'pantry': resolver.pantry, 'orders': resolver.orders})
+    return jsonable_encoder(extraction_context(resolver))
 
 
 def check_permissions(db, household_id, user, proposal):

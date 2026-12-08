@@ -4,9 +4,9 @@ from datetime import date, time
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import Field, StrictBool, StrictInt, field_validator
+from pydantic import Field, StrictBool, StrictInt, field_validator, model_validator
 
-from app.core.schemas import DietaryTag, InputModel, Slot
+from app.core.schemas import DietaryTag, DinerId, InputModel, Slot
 from app.features.groceries.purchasing_schemas import Money
 from app.features.pantry.schemas import Quantity
 from app.features.pantry.units import unit_conversion
@@ -71,8 +71,16 @@ class Extraction(InputModel):
 
 
 class MenuSuggestion(MealTarget):
-    recipe_names: list[Name] = Field(min_length=1, max_length=20)
+    recipe_ids: list[DinerId] = Field(default_factory=list, max_length=20)
+    # Retained for saved drafts and the existing manual draft editor.
+    recipe_names: list[Name] = Field(default_factory=list, max_length=20)
     reason: str = Field(min_length=1, max_length=1000)
+
+    @model_validator(mode='after')
+    def one_catalog_reference(self):
+        if bool(self.recipe_ids) == bool(self.recipe_names):
+            raise ValueError('Select recipes using either catalog IDs or names, never both.')
+        return self
 
 
 class MenuOutput(InputModel):

@@ -213,12 +213,11 @@ def test_langgraph_only_receives_the_selected_household_data(kitchens):
         response = ask(k, household)
         assert response.status_code == 201
         context = k.model.calls[-1]['context']
-        assert context['selected_meal']['household_id'] == household
-        assert context['pantry'][0]['quantity'] == stock
-        assert {row['id'] for row in context['orders']} == {order}
-        with Session(k.db, join_transaction_mode='create_savepoint') as db:
-            names = set(db.scalars(select(Diner.name).where(Diner.household_id == household)))
-        assert {row['name'] for row in context['diners']} == names
+        assert context['selected_meal']['meal_date'] == DAY
+        assert 'household_id' not in context['selected_meal']
+        assert not {'pantry', 'orders', 'recipes'} & context.keys()
+        # Cook extraction does not need any household's individual diners.
+        assert 'diners' not in context and 'signed_in_name' not in context
 
 
 def test_revoked_cook_loses_all_old_page_actions_but_keeps_other_assignment(kitchens):
