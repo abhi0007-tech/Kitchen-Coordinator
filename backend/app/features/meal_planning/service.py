@@ -7,6 +7,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 
 from app.core.auth import require_household
+from app.core.revisions import check_revision, meal_revision
 from app.features.households.models import Diner, Household
 from app.features.meal_planning.models import FoodRule, MealAbsence, MealEntry
 from app.features.recipes.catalog import recipe_collection
@@ -50,14 +51,15 @@ def calendar_view(db, household_id, start, end, *, include_earlier=False, lock_r
     for meal_id, recipe_id in selections:
         menus.setdefault(meal_id, []).append(recipes[recipe_id])
     diners = db.scalars(select(Diner).where(Diner.household_id == household_id).order_by(Diner.id)).all()
-    rules = db.scalars(select(FoodRule).where(FoodRule.household_id == household_id).order_by(FoodRule.id)).all()
+    rules = db.scalars(select(FoodRule).where(FoodRule.household_id == household_id).order_by(FoodRule.id)
+                       .execution_options(populate_existing=True)).all()
     # Read each entry and its absences in one statement so a concurrent save
     # cannot mix old guest counts with a new attendance list.
     rows = db.execute(select(MealEntry, MealAbsence.diner_id).outerjoin(
         MealAbsence, MealAbsence.meal_id == MealEntry.id,
     ).where(
         MealEntry.household_id == household_id,
-    )).all()
+    ).execution_options(populate_existing=True)).all()
     by_key = {}
     absent_by_meal = {}
     for entry, diner_id in rows:
@@ -89,6 +91,8 @@ def calendar_view(db, household_id, start, end, *, include_earlier=False, lock_r
             meal.update(enrich_menu(meal, menus.get(entry.id, []) if entry else [], household.timezone))
             result.append(meal)
     schedule_one_cook(result)
+    for meal in result:
+        meal['version'] = meal_revision(meal)
     return [meal for meal in result if meal["meal_date"] <= end and (include_earlier or start <= meal["meal_date"])]
 
 
@@ -103,15 +107,18 @@ def write_meal(db, household_id, meal_date, slot, data, user):
     require_household(household_id, user, db, action='meals.write')
     db.scalar(select(Household).where(Household.id == household_id).with_for_update())
     existing = db.scalar(select(MealEntry).where(MealEntry.household_id == household_id,
-                         MealEntry.meal_date == meal_date, MealEntry.slot == slot))
+                         MealEntry.meal_date == meal_date, MealEntry.slot == slot).execution_options(populate_existing=True))
     if existing and existing.completed_at:
         raise HTTPException(409, "A completed meal cannot be edited.")
+    current = next(meal for meal in calendar_view(db, household_id, meal_date, meal_date) if meal['slot'] == slot)
+    values = data.model_dump(exclude={'absent_diner_ids', 'expected_version'})
+    unchanged = all(current[key] == value for key, value in values.items()) and current['absent_diner_ids'] == data.absent_diner_ids
+    check_revision(data.expected_version, current, unchanged=unchanged, label='Meal')
     diners = db.scalars(select(Diner).where(Diner.household_id == household_id)).all()
     allowed = {diner.id for diner in diners if slot in diner.meal_slots}
     if not set(data.absent_diner_ids).issubset(allowed):
         raise HTTPException(422, "Eating-out selections must be usual diners for this household meal.")
 
-    values = data.model_dump(exclude={"absent_diner_ids"})
     # An upsert locks the unique household/date/slot row until commit, including
     # concurrent first saves. Replace absences in that same transaction.
     statement = insert(MealEntry).values(household_id=household_id, meal_date=meal_date, slot=slot, **values)

@@ -28,7 +28,7 @@ export default function PartyReview({ household, meal }) {
   }, [path, refresh, meal.portions, meal.menu, meal.serving_time, meal.dietary_rule]);
   async function act(suffix, body, method = 'POST') {
     setBusy(true); setError(''); setNotice('');
-    try { await api(path + suffix, { method, body }); setNotice('Party review saved.'); setRefresh((v) => v + 1); }
+    try { await api(path + suffix, { method, body: method === 'PUT' ? { ...body, expected_version: data.version } : body }); setNotice('Party review saved.'); setRefresh((v) => v + 1); }
     catch (e) { setError(e.message); if (e.detail?.current) { setData(e.detail.current); setRefresh((v) => v + 1); } }
     finally { setBusy(false); }
   }
@@ -49,7 +49,7 @@ export default function PartyReview({ household, meal }) {
         <div className="button-row"><button onClick={() => act('', { budget, estimates: estimates.map((line) => ({ ...line, estimated_cost: line.estimated_cost === '' ? null : line.estimated_cost })) }, 'PUT')}>Save budget & estimates</button><button className="primary" onClick={() => act('/submit', {})}>Submit saved plan for review</button></div></fieldset>}
       {!cook && !meal.completed_at && data.status === 'submitted' && <fieldset disabled={busy}><label>Approved party amount (INR)<input type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} /></label><label>Review note<input maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></label><div className="button-row"><button className="primary" onClick={() => act('/review', { version: data.version, decision: 'approved', approved_amount: amount, note })}>Approve displayed version</button><button onClick={() => act('/review', { version: data.version, decision: 'changes_requested', note })}>Request changes</button></div></fieldset>}
       <button disabled={busy} onClick={() => setRefresh((v) => v + 1)}>Refresh review</button>
-      {data.history.length > 0 && <details><summary>Reviewed versions ({data.history.length})</summary><ul>{data.history.map((review) => <li key={review.id}>{review.snapshot.portions} diners · {review.status.replaceAll('_', ' ')} · Estimate {rupees(review.snapshot.shopping_estimates.reduce((sum, line) => sum + Number(line.estimated_cost || 0), 0).toFixed(2))} · Approved {review.approved_amount ? rupees(review.approved_amount) : '—'} {review.note}</li>)}</ul></details>}
+      {data.history.length > 0 && <details><summary>Reviewed versions ({data.history.length})</summary><ul>{data.history.map((review) => <li key={review.id}>{review.snapshot.portions} diners · {review.status.replaceAll('_', ' ')} · Estimate {rupees(review.estimated_cost)} · Approved {review.approved_amount ? rupees(review.approved_amount) : '—'} {review.missing_prices.length > 0 && ' (estimate incomplete)'} {review.note}</li>)}</ul></details>}
     </> : <p>Loading party review…</p>}
   </section>;
 }

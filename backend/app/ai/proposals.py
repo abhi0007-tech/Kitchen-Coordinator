@@ -126,7 +126,7 @@ class Resolver:
     def project(self, key, data=None, recipes=None):
         meal = self.projected[key]
         if data:
-            values = data.model_dump()
+            values = data.model_dump(exclude={'expected_version'})
             meal.update(values)
             meal['portions'] = calculate_portions([p['id'] for p in meal['usual_diners']], data.absent_diner_ids, data.guest_count, data.skipped)
         recipes = recipes if recipes is not None else [self.catalog[r['id']] for r in meal['menu']]
@@ -140,7 +140,9 @@ class Resolver:
             meal = self.projected[key]
             if meal['completed_at']:
                 raise HTTPException(409, 'A completed meal cannot be changed. Choose another date.')
-            values = {name: meal[name] for name in MealInput.model_fields}
+            # AI confirmation compares the complete saved-kitchen fingerprint;
+            # per-form revision metadata is not a meal field or model proposal.
+            values = {name: meal[name] for name in MealInput.model_fields if name != 'expected_version'}
             absent = set(values['absent_diner_ids'])
             absent.update(self.person(name, meal) for name in request.absent_names)
             absent.difference_update(self.person(name, meal) for name in request.present_names)

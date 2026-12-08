@@ -30,6 +30,7 @@ class IngredientInput(InputModel):
 
 
 class PantryInput(IngredientInput):
+    expected_version: str | None = Field(default=None, pattern=r'^[a-f0-9]{64}$')
     state: Literal["confirmed", "needs_check"]
     quantity: Quantity | None = None
 

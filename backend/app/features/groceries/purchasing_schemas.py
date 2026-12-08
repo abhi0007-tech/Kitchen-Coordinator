@@ -25,6 +25,7 @@ class EstimateInput(IngredientInput):
 
 
 class PartyInput(InputModel):
+    expected_version: str | None = Field(default=None, pattern=r'^[a-f0-9]{64}$')
     budget: Money
     estimates: list[EstimateInput] = Field(max_length=100)
 

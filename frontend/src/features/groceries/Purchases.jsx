@@ -14,6 +14,7 @@ export function ReceiveDelivery({ household, order, onSaved }) {
     try {
       await api(`/households/${household.id}/pantry`, { method: 'PUT', body: {
         ingredient: order.ingredient_key, unit: order.unit, state: 'confirmed', quantity: balance,
+        expected_version: order.pantry_version,
       } });
       onSaved('Current on-hand balance saved. You can now confirm the delivery.');
     } catch (e) { setError(e.message); } finally { setBusy(false); }
@@ -97,6 +98,6 @@ export default function Purchases({ household, initialWindow }) {
       {purchase.blocking_reasons.length > 0 && <p className="review-message">{purchase.blocking_reasons.join('; ')}. Revise the party and create a new proposal.</p>}
       {!purchase.committed_at && <div className="button-row">{!cook && <button disabled={busy || purchase.blocking_reasons.length > 0} onClick={() => action(`/purchases/${purchase.id}/approve`, { version: purchase.version }, 'Purchase spending approved.')}>Approve this purchase amount</button>}{cook && <button className="primary" disabled={busy || purchase.blocking_reasons.length > 0 || purchase.approval_required.length > 0} onClick={() => action(`/purchases/${purchase.id}/record`, {}, 'External purchase recorded once. Incoming coverage updated.')}>Record externally placed purchase</button>}</div>}
     </article>)}
-    <h3>Receive order lines</h3>{orders.map((order) => <article className="panel" key={order.id}><h4>{order.ingredient_key} · {order.purchase_id ? `Purchase #${order.purchase_id}` : 'Existing Phase 4 order'}</h4><p>ETA: {order.expected_arrival ? estimateTime(order.expected_arrival, household.timezone) : 'Unknown'} · Cost {order.actual_cost === null ? 'Not recorded (legacy order)' : rupees(order.actual_cost)}</p><ReceiveDelivery key={`${order.id}-${order.received_quantity}-${order.cancelled_quantity}`} household={household} order={order} onSaved={saved} /></article>)}
+    <h3>Receive order lines</h3>{orders.map((order) => <article className="panel" key={order.id}><h4>{order.ingredient_key} · {order.purchase_id ? `Purchase #${order.purchase_id}` : 'Existing Phase 4 order'}</h4><p>ETA: {order.expected_arrival ? estimateTime(order.expected_arrival, household.timezone) : 'Unknown'} · Cost {order.actual_cost === null ? 'Not recorded (legacy order)' : rupees(order.actual_cost)}</p><ReceiveDelivery key={`${order.id}-${order.received_quantity}-${order.cancelled_quantity}-${order.pantry_version}`} household={household} order={order} onSaved={saved} /></article>)}
   </section>;
 }

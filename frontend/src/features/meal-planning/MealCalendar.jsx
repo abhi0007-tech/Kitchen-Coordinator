@@ -45,23 +45,24 @@ export default function MealCalendar({ household, initialSelection, checkIngredi
       <span className="meal-card-top"><strong>{title(meal.slot)}</strong><span className="badge">{meal.completed_at ? 'Completed' : meal.skipped ? 'Skipped' : meal.is_party ? 'Party' : meal.id ? 'Saved' : 'Usual plan'}</span></span>
       <span className="portion-count">{meal.portions}<span> portions</span></span><span className="muted">{meal.serving_time ? displayTime(meal.serving_time) : 'No serving time set'}</span>{meal.dietary_rule && <span className="meal-rule">{meal.dietary_rule}</span>}
       {meal.menu.length > 0 && <span className="meal-rule">{meal.menu.map((recipe) => recipe.name).join(', ')}</span>}{meal.needs_review && <span className="badge review">Menu needs review</span>}
-    </button>)}</div>{selected && <MealDetail key={`${day}-${slot}-${refresh}-${selected.id}`} meal={selected} householdId={household.id} readOnly={readOnly} onSaved={saved} checkIngredients={checkIngredients} />}</>}
+    </button>)}</div>{selected && <MealDetail key={`${day}-${slot}-${refresh}-${selected.id}-${selected.version}`} meal={selected} householdId={household.id} readOnly={readOnly} onSaved={saved} onReload={() => setRefresh((value) => value + 1)} checkIngredients={checkIngredients} />}</>}
   </section>;
 }
 
-function MealDetail({ meal, householdId, readOnly, onSaved, checkIngredients }) {
+function MealDetail({ meal, householdId, readOnly, onSaved, onReload, checkIngredients }) {
   const [draft, setDraft] = useState({ absent_diner_ids: [...meal.absent_diner_ids], guest_count: String(meal.guest_count), skipped: meal.skipped, is_party: meal.is_party, serving_time: meal.serving_time?.slice(0, 5) || '', dietary_rule: meal.dietary_rule, dietary_tags: meal.dietary_tags || [] });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [stale, setStale] = useState(false);
   function change(key, value) { setDraft((current) => ({ ...current, [key]: value })); }
   function markOut(id, checked) { change('absent_diner_ids', checked ? [...draft.absent_diner_ids, id] : draft.absent_diner_ids.filter((value) => value !== id)); }
   async function submit(event) {
-    event.preventDefault(); setBusy(true); setError('');
+    event.preventDefault(); setBusy(true); setError(''); setStale(false);
     try {
       const guestCount = Number(draft.guest_count);
       if (draft.guest_count === '' || !Number.isInteger(guestCount) || guestCount < 0) throw new Error('Enter a non-negative whole number of guests.');
-      onSaved(await api(`/households/${householdId}/meals/${meal.meal_date}/${meal.slot}`, { method: 'PUT', body: { ...draft, guest_count: guestCount, serving_time: draft.serving_time || null } }));
-    } catch (error) { setError(error.message); } finally { setBusy(false); }
+      onSaved(await api(`/households/${householdId}/meals/${meal.meal_date}/${meal.slot}`, { method: 'PUT', body: { ...draft, expected_version: meal.version, guest_count: guestCount, serving_time: draft.serving_time || null } }));
+    } catch (error) { setError(error.message); setStale(error.status === 409 && !!error.detail?.current); } finally { setBusy(false); }
   }
   return <div className="detail-layout">
     <section className="panel" aria-labelledby="meal-detail-title">
@@ -79,7 +80,8 @@ function MealDetail({ meal, householdId, readOnly, onSaved, checkIngredients }) 
           <DietaryChecks value={draft.dietary_tags} onChange={(tags) => change('dietary_tags', tags)} />
         </fieldset>{error && <p className="error" role="alert">{error}</p>}<div className="save-row"><button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Save meal'}</button><span className="hint">Portions update after saving.</span></div>
       </fieldset></form>}
-      <MealMenu meal={meal} householdId={householdId} canPlan={readOnly} onSaved={onSaved} />
+      {stale && <button type="button" onClick={onReload}>Reload saved meal</button>}
+      <MealMenu meal={meal} householdId={householdId} canPlan={readOnly} onSaved={onSaved} onReload={onReload} />
       {meal.menu.length > 0 && !meal.skipped && <button onClick={() => checkIngredients(meal.meal_date, meal.slot)}>{readOnly ? 'Check ingredients' : 'View ingredients'}</button>}
       <MealCompletion household={{ id: householdId, role: readOnly ? 'cook' : 'household' }} meal={meal} onCompleted={async () => onSaved(await api(`/households/${householdId}/meals/${meal.meal_date}/${meal.slot}`))} />
       {meal.is_party && <PartyReview household={{ id: householdId, role: readOnly ? 'cook' : 'household' }} meal={meal} />}

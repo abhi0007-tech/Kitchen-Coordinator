@@ -6,6 +6,7 @@ from decimal import Decimal, localcontext
 
 from app.core.quantities import decimal_text
 from app.features.recipes.ingredients import dish_requirements
+from app.features.pantry.coverage import pantry_token
 
 
 ZERO = Decimal(0)
@@ -51,7 +52,7 @@ def _calculate(meals, pantry, orders, coverages):
             "total_needed": ZERO, "stock_covered": ZERO, "orders_covered": ZERO, "remaining_to_buy": ZERO, "meal_coverage": ZERO,
             "needs_check": unknown, "missing_time": False,
             "unit_review": len(units[key[0]]) > 1 or key[1] not in {"g", "ml", "count"},
-            "pantry": balance, "allocations": [], "grocery_choices": [],
+            "pantry": balance, "pantry_version": pantry_token(balance), "allocations": [], "grocery_choices": [],
         })
         from_stock = min(stock_left.get(key, ZERO), need["quantity"])
         stock_left[key] = stock_left.get(key, ZERO) - from_stock
@@ -122,6 +123,7 @@ def _calculate(meals, pantry, orders, coverages):
             timing = "on_time"
         allocated = order["outstanding_quantity"] - order_left[order["id"]] if order["status"] == "outstanding" else ZERO
         incoming.append({**order, "outstanding_quantity": decimal_text(order["outstanding_quantity"]),
+                         "pantry_version": pantry_token(stock.get((order['ingredient_key'], order['unit']))),
                          "allocated_quantity": decimal_text(allocated),
                          "unallocated_quantity": decimal_text(order_left[order["id"]]),
                          "timing_status": timing, "late_for": late_for,

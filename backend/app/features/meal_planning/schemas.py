@@ -40,6 +40,7 @@ class RuleInput(InputModel):
 
 
 class MealInput(InputModel):
+    expected_version: str | None = Field(default=None, pattern=r'^[a-f0-9]{64}$')
     absent_diner_ids: list[DinerId] = Field(default_factory=list, max_length=1000)
     guest_count: NonNegativeInt = 0
     skipped: StrictBool = False

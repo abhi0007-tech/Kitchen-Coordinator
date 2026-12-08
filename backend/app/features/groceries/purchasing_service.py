@@ -2,8 +2,6 @@
 
 from datetime import date, datetime, timedelta
 from decimal import Decimal
-import hashlib
-import json
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
@@ -12,6 +10,7 @@ from sqlalchemy import func, select
 
 from app.core.auth import require_cook, require_household
 from app.core.quantities import decimal_text
+from app.core.revisions import check_revision, digest
 from app.features.groceries.models import DeliveryReceipt, ExternalOrderLine, Purchase
 from app.features.groceries.service import grocery_plan, order_view
 from app.features.households.models import Household
@@ -20,10 +19,6 @@ from app.features.meal_planning.service import calendar_view
 from app.features.pantry.models import PantryBalance
 from app.features.pantry.units import canonical
 from app.features.recipes.ingredients import meal_requirements
-
-
-def digest(value):
-    return hashlib.sha256(json.dumps(jsonable_encoder(value), sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
 def lock_household(db, household_id):
@@ -63,6 +58,10 @@ def meal_snapshot(meal):
         'menu': [{'id': dish['id'], 'name': dish['name']} for dish in meal['menu']], 'ingredients': usage_for(meal)})
 
 
+def estimate_total(estimates):
+    return sum((Decimal(line['estimated_cost']) for line in estimates if line['estimated_cost'] is not None), Decimal(0))
+
+
 def party_state(db, household_id, entry):
     meal = meal_view(db, household_id, entry)
     plan = db.get(PartyPlan, entry.id)
@@ -73,9 +72,11 @@ def party_state(db, household_id, entry):
     latest = reviews[0] if reviews else None
     spent = db.scalar(select(func.coalesce(func.sum(Purchase.amount), 0)).where(Purchase.household_id == household_id, Purchase.meal_id == entry.id, Purchase.committed_at.is_not(None)))
     estimates = snapshot['shopping_estimates']
-    total = sum((Decimal(e['estimated_cost']) for e in estimates if e['estimated_cost'] is not None), Decimal(0))
+    total = estimate_total(estimates)
     def view(review):
         return {'id': review.id, 'version': review.version, 'snapshot': review.snapshot, 'status': review.status,
+                'estimated_cost': money(estimate_total(review.snapshot['shopping_estimates'])),
+                'missing_prices': [line['ingredient'] for line in review.snapshot['shopping_estimates'] if line['estimated_cost'] is None],
                 'note': review.note, 'submitted_at': review.submitted_at, 'reviewed_at': review.reviewed_at,
                 'approved_amount': money(review.approved_amount) if review.approved_amount is not None else None}
     return {'meal_id': entry.id, 'version': version, 'snapshot': snapshot, 'estimated_cost': money(total),
@@ -114,10 +115,15 @@ def write_party_plan(db, household_id, meal_date, slot, data, user, *, owner_bud
             estimates.append({'ingredient': item['ingredient_key'], 'unit': item['unit'],
                               'quantity': item['remaining_to_buy'], 'estimated_cost': None})
     plan = db.get(PartyPlan, entry.id)
+    estimates = sorted(estimates, key=lambda e: (e['ingredient'], e['unit']))
+    if data.expected_version is not None:
+        current = party_state(db, household_id, entry)
+        check_revision(data.expected_version, current,
+                       unchanged=bool(plan and plan.budget == data.budget and plan.estimates == estimates), label='Party plan')
     if not plan:
         plan = PartyPlan(meal_id=entry.id)
         db.add(plan)
-    plan.budget, plan.estimates = data.budget, sorted(estimates, key=lambda e: (e['ingredient'], e['unit']))
+    plan.budget, plan.estimates = data.budget, estimates
     db.flush()
     result = party_state(db, household_id, entry)
     return result

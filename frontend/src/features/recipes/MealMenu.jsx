@@ -3,13 +3,14 @@ import { useEffect, useState } from 'react';
 import { SavedMenu } from './SavedMenu.jsx';
 import { api } from '../../lib/api.js';
 
-export default function MealMenu({ meal, householdId, canPlan, onSaved }) {
+export default function MealMenu({ meal, householdId, canPlan, onSaved, onReload }) {
   const [recipes, setRecipes] = useState(null);
   const [selected, setSelected] = useState(() => meal.menu.map((recipe) => recipe.id));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [refresh, setRefresh] = useState(0);
+  const [stale, setStale] = useState(false);
   useEffect(() => { setSelected(meal.menu.map((recipe) => recipe.id)); }, [meal.menu]);
   useEffect(() => {
     if (!canPlan) return;
@@ -23,11 +24,11 @@ export default function MealMenu({ meal, householdId, canPlan, onSaved }) {
     setNotice('');
   }
   async function save(event) {
-    event.preventDefault(); setBusy(true); setError(''); setNotice('');
+    event.preventDefault(); setBusy(true); setError(''); setNotice(''); setStale(false);
     try {
-      const result = await api(`/households/${householdId}/meals/${meal.meal_date}/${meal.slot}/menu`, { method: 'PUT', body: { recipe_ids: selected } });
+      const result = await api(`/households/${householdId}/meals/${meal.meal_date}/${meal.slot}/menu`, { method: 'PUT', body: { recipe_ids: selected, expected_version: meal.version } });
       onSaved(result); setNotice(selected.length ? 'Menu saved. Ingredients and estimated times updated.' : 'Menu cleared.');
-    } catch (error) { setError(error.message); } finally { setBusy(false); }
+    } catch (error) { setError(error.message); setStale(error.status === 409 && !!error.detail?.current); } finally { setBusy(false); }
   }
   return <section className="meal-menu" aria-label="Meal menu">
     <p className="eyebrow">{canPlan ? 'Cook’s meal plan' : 'Planned by your cook'}</p><h3>Menu & ingredients</h3>
@@ -51,6 +52,7 @@ export default function MealMenu({ meal, householdId, canPlan, onSaved }) {
       {meal.skipped && <p className="hint">The household must reopen this meal before planning it.</p>}
       {error && <p role="alert" className="error">{error} {!recipes && <button type="button" onClick={() => { setError(''); setRefresh((value) => value + 1); }}>Retry recipes</button>}</p>}
       {notice && <p role="status" className="success">{notice}</p>}
+      {stale && <button type="button" onClick={onReload}>Reload saved meal</button>}
     </form>}
   </section>;
 }

@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 from app.features.recipes.ingredients import scale_ingredients
 
 
-TAG_NAMES = {"vegetarian": "vegetarian", "non_vegetarian": "non-vegetarian", "vegan": "vegan", "gluten_free": "gluten-free", "dairy_free": "dairy-free", "nut_free": "nut-free"}
+TAG_NAMES = {"vegetarian": "vegetarian", "vegan": "vegan", "gluten_free": "gluten-free", "dairy_free": "dairy-free", "nut_free": "nut-free"}
 
 
 def dietary_checks(description, explicit_tags):
@@ -66,7 +66,9 @@ def menu_conflicts(meal, recipes):
         return conflicts
     for recipe in recipes:
         for description, explicit, rule_id in rules:
-            required = rule_checks(description, explicit)
+            # Non-vegetarian text is recognized for conflict reporting above,
+            # not a new policy requiring every side dish to contain meat.
+            required = dietary_checks(description, explicit)
             missing = [tag for tag in required if tag not in recipe["dietary_tags"]]
             if missing or not required:
                 reason = (f"requires {', '.join(TAG_NAMES[tag] for tag in missing)}"

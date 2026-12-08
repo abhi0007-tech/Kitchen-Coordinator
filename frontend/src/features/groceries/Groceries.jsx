@@ -39,6 +39,7 @@ export default function Groceries({ household, focus, initialWindow, openGroceri
     {error && <p role="alert" className="error">{error} <button onClick={() => setRefresh((value) => value + 1)}>Retry</button></p>}
     {!data && !error && <p role="status">Checking the shared ingredient plan…</p>}
     {data && <>
+      {data.allocation_start < window.start && <p className="hint">Stock and incoming supplies are allocated from {data.allocation_start}. Earlier unfinished meals keep their place even outside this view.</p>}
       {focus && <p className="hint">{data.meal.portions} portions · {data.meal.skipped ? 'Skipped — no ingredient demand.' : data.meal.menu.map((recipe) => recipe.name).join(', ') || 'Choose dishes first.'} Times use {data.timezone}.</p>}
       {!canEdit && <p className="hint">Shared view. Your assigned cook manages pantry checks and records already-placed external orders.</p>}
       {data.items.length === 0 && <p className="panel">{data.meal?.completed_at ? 'This meal is completed. Its ingredients no longer contribute to grocery demand.' : data.meal?.skipped ? 'This meal is skipped. No ingredients are allocated.' : 'No planned ingredient demand in this selection. Choose dishes in the meal calendar.'}</p>}
@@ -73,17 +74,19 @@ function ExternalOrders({ household, orders, items, onSaved }) {
   const [draft, setDraft] = useState(blank);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [stale, setStale] = useState(false);
   const canEdit = household.role === 'cook';
   function change(key, value) { setDraft((current) => ({ ...current, [key]: value })); }
-  function edit(order) { setEditing(order.id); setDraft({ ...order, ingredient: order.ingredient_key, expected_arrival: localInput(order.expected_arrival, household.timezone) }); setError(''); }
+  function edit(order) { setEditing(order.id); setDraft({ ...order, ingredient: order.ingredient_key, expected_arrival: localInput(order.expected_arrival, household.timezone) }); setError(''); setStale(false); }
   async function save(event) {
     event.preventDefault(); setBusy(true); setError('');
     try {
       const body = { client_key: draft.client_key, ingredient: draft.ingredient, unit: draft.unit,
+        expected_version: draft.version,
         outstanding_quantity: draft.outstanding_quantity, expected_arrival: draft.expected_arrival || null, status: draft.status };
       await api(`/households/${household.id}/orders${editing ? `/${editing}` : ''}`, { method: editing ? 'PUT' : 'POST', body });
       setEditing(null); setDraft(blank()); onSaved('Already-placed external order line saved. Incoming quantities recalculated.');
-    } catch (error) { setError(error.message); } finally { setBusy(false); }
+    } catch (error) { setError(error.message); setStale(error.status === 409); } finally { setBusy(false); }
   }
   function renderOrders(rows) {
     return rows.length > 0 ? <ul className="external-orders">{rows.map((order) => <li key={order.id}>
@@ -106,6 +109,7 @@ function ExternalOrders({ household, orders, items, onSaved }) {
       <label>Expected arrival (optional, {household.timezone})<input type="datetime-local" value={draft.expected_arrival} onChange={(event) => change('expected_arrival', event.target.value)} /></label>
       <label>Order line status<select value={draft.status} onChange={(event) => change('status', event.target.value)}><option value="outstanding">Outstanding</option><option value="cancelled">Cancelled</option></select></label>
       {error && <p role="alert" className="error">{error}</p>}
+      {stale && <button type="button" onClick={() => { setEditing(null); onSaved('Reloaded the current orders. Review the line before editing.'); }}>Reload orders</button>}
       <div className="button-row"><button className="primary" disabled={busy}>{busy ? 'Saving…' : editing ? 'Save correction' : 'Record external order'}</button>{editing && <button type="button" onClick={() => { setEditing(null); setDraft(blank()); setError(''); }}>Cancel edit</button>}</div>
     </fieldset></form>}
   </section>;

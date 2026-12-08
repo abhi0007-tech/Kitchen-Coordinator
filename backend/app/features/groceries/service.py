@@ -7,6 +7,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 
 from app.core.quantities import decimal_text
+from app.core.revisions import digest
 from app.features.groceries.calculation import calculate_groceries, project_items
 from app.features.groceries.models import ExternalOrderLine
 from app.features.households.models import Household
@@ -19,12 +20,13 @@ from app.features.pantry.units import canonical
 
 
 def order_view(row):
-    return {"id": row.id, "client_key": row.client_key, "ingredient_key": row.ingredient_key,
+    result = {"id": row.id, "client_key": row.client_key, "ingredient_key": row.ingredient_key,
             "unit": row.unit, "outstanding_quantity": decimal_text(row.outstanding_quantity),
             "expected_arrival": row.expected_arrival, "status": row.status,
             "purchase_id": row.purchase_id, "ordered_quantity": decimal_text(row.ordered_quantity),
             "received_quantity": decimal_text(row.received_quantity), "cancelled_quantity": decimal_text(row.cancelled_quantity),
             "actual_cost": None if row.actual_cost is None else format(row.actual_cost, '.2f')}
+    return {**result, 'version': digest(result)}
 
 
 def plan_window(household, start, end, now):

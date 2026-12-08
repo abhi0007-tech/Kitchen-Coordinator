@@ -23,6 +23,8 @@ class ExternalOrderLine(Base):
         UniqueConstraint("household_id", "client_key", name="uq_order_household_client_key"),
         CheckConstraint("outstanding_quantity >= 0", name="ck_order_quantity"),
         CheckConstraint('ordered_quantity >= 0 AND received_quantity >= 0 AND cancelled_quantity >= 0 AND (actual_cost IS NULL OR actual_cost >= 0)', name='ck_order_history_quantities'),
+        CheckConstraint('ordered_quantity = outstanding_quantity + received_quantity + cancelled_quantity', name='ck_order_quantity_conservation'),
+        CheckConstraint("status <> 'cancelled' OR outstanding_quantity = 0", name='ck_cancelled_order_empty'),
         CheckConstraint("status IN ('outstanding', 'cancelled')", name="ck_order_status"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)

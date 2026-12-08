@@ -5,6 +5,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 
 from app.core.auth import require_household
+from app.core.revisions import check_revision
 from app.features.households.models import Household
 from app.features.meal_planning.models import MealEntry
 from app.features.meal_planning.service import calendar_view
@@ -22,7 +23,7 @@ def write_menu(db, household_id, meal_date, slot, data, user):
                .on_conflict_do_nothing(constraint="uq_meal_household_date_slot"))
     entry = db.scalar(select(MealEntry).where(
         MealEntry.household_id == household_id, MealEntry.meal_date == meal_date, MealEntry.slot == slot,
-    ).with_for_update())
+    ).with_for_update().execution_options(populate_existing=True))
     if entry.completed_at:
         raise HTTPException(409, "A completed meal cannot be edited.")
     collection = {recipe["id"]: recipe for recipe in recipe_collection(db)}
@@ -30,6 +31,8 @@ def write_menu(db, household_id, meal_date, slot, data, user):
         raise HTTPException(422, "One or more selected recipes could not be found.")
     selected = [collection[recipe_id] for recipe_id in data.recipe_ids]
     meal = next(item for item in calendar_view(db, household_id, meal_date, meal_date) if item["slot"] == slot)
+    check_revision(data.expected_version, meal,
+                   unchanged=data.recipe_ids == [recipe['id'] for recipe in meal['menu']], label='Meal')
     conflicts = menu_conflicts(meal, selected)
     if conflicts:
         raise HTTPException(422, " ".join(item["message"] for item in conflicts))
