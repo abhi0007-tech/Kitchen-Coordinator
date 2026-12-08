@@ -72,6 +72,27 @@ and roles are denied by default.
   before saving a preview, and on confirmation. A clarification cannot bypass
   the post-model check. A model's proposed IDs and names never grant access.
 
+## Active household and open pages
+
+The dashboard always displays **Active household**, including for a cook with
+one assignment. A cook assigned to several households must choose one on first
+entry. The per-tab, per-user remembered choice is accepted only if it remains
+in the server's current membership list. A revoked or explicitly cleared choice
+never silently switches the cook to another household.
+
+Changing household resets meal selection, pantry focus, grocery windows, and
+mounted feature forms. Changing role also remounts the current view. The browser
+rechecks `/api/auth/me` on focus, when returning to a visible tab, and every
+15 seconds while visible. A missing-membership response from any household
+request clears the affected view immediately and refreshes assignments. Stale
+responses cannot restore an older assignment list. Ordinary missing-record
+errors do not clear a valid household.
+
+Server checks apply on every request regardless of browser refresh timing.
+Revocation does not invalidate the cook's other assignments or entire login
+session. Data already delivered to a browser cannot be recalled, but the open
+view is cleared on revalidation and subsequent access is denied by the API.
+
 ## Regression coverage
 
 `backend/tests/test_authorization.py` uses an isolated PostgreSQL schema, two
@@ -84,6 +105,11 @@ model context, assignment removal with the original cookie still in use,
 revocation during a model response, cached membership changes, and preservation
 of the established delivery permissions. The route coverage check fails if a
 household endpoint is added without an authorization case.
+
+Frontend tests cover explicit selection, per-user persistence, rejection of a
+revoked remembered household, focus/visibility/polling refresh, stale responses,
+expired/replaced identities, and distinguishing a revoked assignment from a
+missing record. From `frontend/`, run `npm.cmd test` and `npm.cmd run build`.
 
 From `backend/`:
 

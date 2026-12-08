@@ -38,6 +38,9 @@ integrations.
 - `households/models.py` contains the existing accounts, memberships, diner
   roster, and assigned-cook role. There is no new household-settings or cook
   invitation screen. Sign-in has its own implemented frontend `auth/` feature.
+  `frontend/src/features/households/HouseholdSwitcher.jsx` selects the active
+  assignment; `frontend/src/lib/membershipWatcher.js` refreshes current access.
+  See the [permission table](authorization.md) for role and revocation behavior.
 - `ai/` owns draft state, structured outputs, prompts, and LangGraph routing.
   `integrations/llm.py` handles provider HTTP calls and server-side credentials.
   Model proposals still pass through permission checks and domain services.
@@ -171,6 +174,8 @@ generated output, private environment files, and local tooling are omitted.
     │   │   ├── groceries/
     │   │   │   ├── Groceries.jsx
     │   │   │   └── Purchases.jsx
+    │   │   ├── households/
+    │   │   │   └── HouseholdSwitcher.jsx
     │   │   ├── meal-planning/
     │   │   │   ├── FoodPreferences.jsx
     │   │   │   ├── MealCalendar.jsx
@@ -183,11 +188,16 @@ generated output, private environment files, and local tooling are omitted.
     │   │       └── SavedMenu.jsx
     │   └── lib/
     │       ├── api.js
+    │       ├── api.test.js
     │       ├── apiBase.js
     │       ├── apiBase.test.js
     │       ├── dates.js
     │       ├── format.js
-    │       └── id.js
+    │       ├── households.js
+    │       ├── households.test.js
+    │       ├── id.js
+    │       ├── membershipWatcher.js
+    │       └── membershipWatcher.test.js
     ├── index.html
     ├── package.json
     └── vite.config.js

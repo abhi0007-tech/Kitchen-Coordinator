@@ -21,6 +21,10 @@ export async function api(path, { body, ...options } = {}) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     if (response.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event('session-expired'));
+    const householdMatch = path.match(/^\/households\/(\d+)(?:\/|$)/);
+    if (response.status === 404 && response.headers.get('X-Household-Access') === 'unavailable' && householdMatch) {
+      window.dispatchEvent(new CustomEvent('household-access-lost', { detail: { householdId: Number(householdMatch[1]) } }));
+    }
     const detail = Array.isArray(data.detail) ? data.detail.map((item) => item.msg).join(' ') : data.detail;
     throw new ApiError(typeof detail === 'object' ? detail.message || 'Refresh to review the current version.' : detail || 'Unable to save this change. Please try again.', response.status, detail);
   }
