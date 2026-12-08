@@ -135,6 +135,7 @@ generated output, private environment files, and local tooling are omitted.
 │   │   ├── test_config.py
 │   │   ├── test_demo.py
 │   │   ├── test_groceries.py
+│   │   ├── test_llm.py
 │   │   ├── test_menus.py
 │   │   ├── test_planning.py
 │   │   └── test_purchasing.py

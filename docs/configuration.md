@@ -60,6 +60,39 @@ normal development environment. `python -m app.assistant_smoke` is a separate,
 explicit **live** provider test when a key is configured; it is not part of the
 unit test suite.
 
+## Groq
+
+Create one key in [Groq API Keys](https://console.groq.com/keys). All three
+LangGraph steps share the server-side provider. Configure `backend/.env`
+locally, or the deployment platform's private environment settings:
+
+```dotenv
+LLM_API_KEY=replace-with-your-groq-key
+LLM_BASE_URL=https://api.groq.com/openai/v1
+LLM_MODEL=openai/gpt-oss-20b
+AI_MODEL_MODE=provider
+DEMO_AI_MODE=provider
+```
+
+Use `DEMO_AI_MODE=demo` to keep the public demo on its offline model. Changing
+local variables requires restarting FastAPI; production changes require a
+redeploy. The key belongs only on the backend, with no `VITE_` prefix.
+
+The model supports the workflow's best-effort structured JSON schemas. The
+client omits the unsupported `store` field specifically for Groq's endpoint;
+other compatible providers retain `store=false`. See Groq's
+[structured output guide](https://console.groq.com/docs/structured-outputs)
+and [API reference](https://console.groq.com/docs/api-reference).
+
+An explicit smoke test sends synthetic pantry text to the configured provider
+without writing kitchen data. From `backend/`:
+
+```powershell
+..\.venv\Scripts\python.exe -m app.assistant_smoke
+```
+
+This is a live provider call, separate from the fake-client automated tests.
+
 ## Which process receives each variable?
 
 | Process | Variables | Visibility |

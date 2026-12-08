@@ -1,6 +1,7 @@
 """Server-side structured LLM client; credentials and raw errors stay private."""
 
 import json
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -21,15 +22,20 @@ class ProviderModel:
         except ConfigurationError as error:
             raise ModelUnavailable(f'The assistant is not configured. {error} Manual forms are available.') from None
         try:
+            request_body = {
+                'model': settings.llm_model,
+                'messages': [{'role': 'system', 'content': instructions},
+                             {'role': 'user', 'content': json.dumps(payload, default=str)}],
+                'response_format': {'type': 'json_schema', 'json_schema': {
+                    'name': schema.__name__, 'strict': False, 'schema': schema.model_json_schema()}},
+            }
+            # Groq's Chat Completions endpoint does not accept `store`.
+            # Retain the explicit no-storage request for other compatible APIs.
+            if urlsplit(settings.llm_base_url).hostname != 'api.groq.com':
+                request_body['store'] = False
             with httpx.Client(timeout=httpx.Timeout(30, connect=5), follow_redirects=False) as client:
                 response = client.post(settings.llm_base_url + '/chat/completions',
-                    headers={'Authorization': f'Bearer {key}'}, json={
-                        'model': settings.llm_model, 'store': False,
-                        'messages': [{'role': 'system', 'content': instructions},
-                                     {'role': 'user', 'content': json.dumps(payload, default=str)}],
-                        'response_format': {'type': 'json_schema', 'json_schema': {
-                            'name': schema.__name__, 'strict': False, 'schema': schema.model_json_schema()}},
-                    })
+                    headers={'Authorization': f'Bearer {key}'}, json=request_body)
             response.raise_for_status()
             if len(response.content) > 2_000_000:
                 raise ValueError('Oversized model response')

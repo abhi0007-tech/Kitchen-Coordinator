@@ -496,6 +496,7 @@ def test_provider_adapter_structured_output_and_safe_failure(monkeypatch, result
     from app.integrations.llm import ProviderModel
     captured = {}
     monkeypatch.setenv('LLM_API_KEY', 'test-key-that-must-not-appear-in-errors')
+    monkeypatch.setenv('LLM_BASE_URL', 'https://api.openai.com/v1')
     monkeypatch.setenv('LLM_MODEL', 'configured-test-model')
     class Client:
         def __init__(self, **kwargs):
