@@ -74,7 +74,7 @@ where to change dietary rules, the cook's daily screen, and LLM prompts.
 
 ## Try the demo
 
-Run the app locally, then select **Try demo** below the sign-in form. No account
+Run the app locally, then select **Try demo** in the lower-right corner. No account
 is needed. The session includes Anita, Rahul, Meera, and Arjun, with Priya as the
 assigned cook. Use the **Household / Cook** buttons to switch roles.
 

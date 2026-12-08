@@ -15,7 +15,7 @@ export default function SignIn({ onSignIn }) {
     catch (error) { setError(error.message); }
     finally { setBusy(false); }
   }
-  return <section className="sign-in panel">
+  return <><section className="sign-in panel">
     <p className="eyebrow">Welcome to your kitchen</p><h1>A little planning.<br />A calmer kitchen.</h1>
     <p className="muted">Sign in to coordinate meals, people, and food preferences.</p>
     <form onSubmit={submit}>
@@ -23,6 +23,7 @@ export default function SignIn({ onSignIn }) {
       <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></label>
       {error && <p role="alert" className="error">{error}</p>}<button className="primary" disabled={busy || demoBusy}>{busy ? 'Signing in…' : 'Sign in'}</button>
     </form>
+  </section>
     <DemoEntry onSignIn={onSignIn} disabled={busy} onBusyChange={setDemoBusy} />
-  </section>;
+  </>;
 }
