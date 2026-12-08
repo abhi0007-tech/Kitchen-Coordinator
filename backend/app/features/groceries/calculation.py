@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from decimal import Decimal, localcontext
 
 from app.core.quantities import decimal_text
-from app.features.pantry.units import canonical
+from app.features.recipes.ingredients import dish_requirements
 
 
 ZERO = Decimal(0)
@@ -23,18 +23,11 @@ def _calculate(meals, pantry, orders, coverages):
         if meal["skipped"] or meal.get('completed_at') or meal["portions"] == 0:
             continue
         tasks = {task["recipe_id"]: task for task in meal["cooking_tasks"]}
-        for position, recipe in enumerate(meal["menu"]):
-            combined = defaultdict(Decimal)
-            for ingredient in recipe["ingredients"]:
-                key, unit, quantity = canonical(ingredient["name"], ingredient["unit"], ingredient["quantity"])
-                combined[(key, unit)] += quantity
-            for (key, unit), quantity in combined.items():
-                needs.append({"ingredient_key": key, "unit": unit, "quantity": quantity,
-                              "meal_id": meal.get('id'),
-                              "meal_date": meal["meal_date"], "slot": meal["slot"], "recipe_id": recipe["id"],
-                              "recipe_name": recipe["name"], "position": position,
-                              "deadline": tasks.get(recipe["id"], {}).get("estimated_start"),
-                              "grocery_choices": [rule for rule in meal["applicable_rules"] if rule["category"] == "grocery"]})
+        for requirement in dish_requirements(meal["menu"]):
+            needs.append({**requirement, "meal_id": meal.get('id'),
+                          "meal_date": meal["meal_date"], "slot": meal["slot"],
+                          "deadline": tasks.get(requirement["recipe_id"], {}).get("estimated_start"),
+                          "grocery_choices": [rule for rule in meal["applicable_rules"] if rule["category"] == "grocery"]})
     needs.sort(key=lambda item: (
         item["deadline"].astimezone(timezone.utc) if item["deadline"] else datetime.max.replace(tzinfo=timezone.utc),
         item["meal_date"], ("breakfast", "lunch", "dinner").index(item["slot"]), item["position"], item["ingredient_key"], item["unit"],
@@ -139,15 +132,20 @@ def _calculate(meals, pantry, orders, coverages):
 
 def for_meal(plan, meal_date, slot):
     """Project the shared allocations, without recalculating/resetting supply."""
+    return project_items(plan, lambda row: row["meal_date"] == meal_date and row["slot"] == slot)
+
+
+def project_items(plan, matches):
+    """Filter a shared allocation by meal or visible date window."""
     with localcontext() as context:
         context.prec = 50
-        return _for_meal(plan, meal_date, slot)
+        return _project_items(plan, matches)
 
 
-def _for_meal(plan, meal_date, slot):
+def _project_items(plan, matches):
     result = []
     for item in plan["items"]:
-        allocations = [row for row in item["allocations"] if row["meal_date"] == meal_date and row["slot"] == slot]
+        allocations = [row for row in item["allocations"] if matches(row)]
         if not allocations:
             continue
         projected = {**item, "allocations": allocations,
@@ -157,7 +155,7 @@ def _for_meal(plan, meal_date, slot):
             projected[target] = decimal_text(sum((Decimal(row[source]) for row in allocations), ZERO))
         projected["missing_time"] = any(row["deadline"] is None for row in allocations)
         projected["provisional"] = projected["needs_check"] or projected["missing_time"] or projected["unit_review"]
-        projected['coverage_checks'] = [row for row in projected['coverage_checks'] if row['meal_date'] == meal_date and row['slot'] == slot]
+        projected['coverage_checks'] = [row for row in projected['coverage_checks'] if matches(row)]
         projected['needs_recheck'] = any(row['status'] == 'needs_recheck' for row in projected['coverage_checks'])
         applicable_ids = {rule_id for row in allocations for rule_id in row["grocery_choice_ids"]}
         projected["grocery_choices"] = [rule for rule in item["grocery_choices"] if rule["id"] in applicable_ids]

@@ -1,7 +1,7 @@
 """Serialized inventory and spending operations reused by manual and AI flows."""
 
 from datetime import date, datetime, timedelta
-from decimal import Decimal, localcontext
+from decimal import Decimal
 import hashlib
 import json
 from zoneinfo import ZoneInfo
@@ -19,6 +19,7 @@ from app.features.meal_planning.models import MealEntry, PartyPlan, PartyReview
 from app.features.meal_planning.service import calendar_view
 from app.features.pantry.models import PantryBalance
 from app.features.pantry.units import canonical
+from app.features.recipes.ingredients import meal_requirements
 
 
 def digest(value):
@@ -53,14 +54,8 @@ def meal_view(db, household_id, entry):
 
 
 def usage_for(meal):
-    totals = {}
-    with localcontext() as context:
-        context.prec = 50
-        for dish in meal['menu']:
-            for item in dish['ingredients']:
-                key, unit, quantity = canonical(item['name'], item['unit'], Decimal(item['quantity']))
-                totals[key, unit] = totals.get((key, unit), Decimal(0)) + quantity
-    return [{'ingredient': key, 'unit': unit, 'quantity': decimal_text(quantity)} for (key, unit), quantity in sorted(totals.items())]
+    return [{'ingredient': key, 'unit': unit, 'quantity': decimal_text(value['quantity'])}
+            for (key, unit), value in sorted(meal_requirements(meal).items())]
 
 
 def meal_snapshot(meal):

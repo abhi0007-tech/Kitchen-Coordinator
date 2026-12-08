@@ -1,14 +1,13 @@
 """Pure dietary validation, ingredient scaling and sequential cook estimates."""
 
 from datetime import datetime, timedelta, timezone
-from decimal import Decimal, localcontext
 import re
 from zoneinfo import ZoneInfo
 
-from app.core.quantities import decimal_text
+from app.features.recipes.ingredients import scale_ingredients
 
 
-TAG_NAMES = {"vegetarian": "vegetarian", "vegan": "vegan", "gluten_free": "gluten-free", "dairy_free": "dairy-free", "nut_free": "nut-free"}
+TAG_NAMES = {"vegetarian": "vegetarian", "non_vegetarian": "non-vegetarian", "vegan": "vegan", "gluten_free": "gluten-free", "dairy_free": "dairy-free", "nut_free": "nut-free"}
 
 
 def dietary_checks(description, explicit_tags):
@@ -29,15 +28,45 @@ def dietary_checks(description, explicit_tags):
     return sorted(tags)
 
 
-def menu_conflicts(meal, recipes):
+def mandatory_rules(meal):
     rules = [(rule["description"], rule.get("required_tags", []), rule["id"])
              for rule in meal["applicable_rules"] if rule["category"] == "dietary" and rule["strictness"] == "required"]
     if meal["dietary_rule"] or meal.get("dietary_tags"):
         rules.append((meal["dietary_rule"] or "Meal-specific dietary checks", meal.get("dietary_tags", []), None))
-    conflicts = []
+    return rules
+
+
+def rule_checks(description, explicit):
+    required = set(dietary_checks(description, explicit))
+    text = description.lower().replace('-', ' ')
+    if re.search(r'\bnon\s+(?:vegetarian|veg)\b', text):
+        required.add('non_vegetarian')
+        remaining = re.sub(r'\bnon\s+(?:vegetarian|veg)\b', '', text)
+        if re.search(r'\bvegetarian\b|\bveg only\b', remaining):
+            required.add('vegetarian')
+    return sorted(required)
+
+
+def rule_conflicts(meal):
+    rules = mandatory_rules(meal)
+    veg = [description for description, tags, _ in rules if {'vegetarian', 'vegan'} & set(rule_checks(description, tags))]
+    nonveg = [description for description, tags, _ in rules if 'non_vegetarian' in rule_checks(description, tags)]
+    if not veg or not nonveg:
+        return []
+    descriptions = list(dict.fromkeys(veg + nonveg))
+    return [{'recipe_id': None, 'recipe_name': None, 'rule_id': None, 'rule': '; '.join(descriptions),
+             'message': 'Conflicting mandatory dietary rules: ' + '; '.join(f'"{text}"' for text in descriptions)
+                        + '. The household must resolve these rules before a menu can be saved.'}]
+
+
+def menu_conflicts(meal, recipes):
+    rules = mandatory_rules(meal)
+    conflicts = rule_conflicts(meal)
+    if conflicts:
+        return conflicts
     for recipe in recipes:
         for description, explicit, rule_id in rules:
-            required = dietary_checks(description, explicit)
+            required = rule_checks(description, explicit)
             missing = [tag for tag in required if tag not in recipe["dietary_tags"]]
             if missing or not required:
                 reason = (f"requires {', '.join(TAG_NAMES[tag] for tag in missing)}"
@@ -52,12 +81,8 @@ def enrich_menu(meal, recipes, timezone_name):
     conflicts = menu_conflicts(meal, recipes)
     menu = []
     for recipe in recipes:
-        with localcontext() as ctx:
-            ctx.prec = 40
-            ingredients = [{**ingredient, "base_quantity": ingredient["quantity"],
-                            "quantity": decimal_text(Decimal(ingredient["quantity"]) * meal["portions"] / Decimal(recipe["base_servings"]))}
-                           for ingredient in recipe["ingredients"]]
-        review = [item for item in conflicts if item["recipe_id"] == recipe["id"]]
+        ingredients = scale_ingredients(recipe, meal["portions"])
+        review = [item for item in conflicts if item["recipe_id"] in (None, recipe["id"])]
         menu.append({**recipe, "ingredients": ingredients, "servings": meal["portions"],
                      "needs_review": bool(review), "conflicts": review})
     tasks = []
@@ -75,7 +100,7 @@ def enrich_menu(meal, recipes, timezone_name):
                           "estimated_start": cursor.astimezone(zone), "estimated_finish": finish.astimezone(zone),
                           "prep_minutes": recipe["prep_minutes"], "cook_minutes": recipe["cook_minutes"],
                           "total_minutes": recipe["total_minutes"],
-                          "needs_review": any(item["recipe_id"] == recipe["id"] for item in conflicts)})
+                          "needs_review": any(item["recipe_id"] in (None, recipe["id"]) for item in conflicts)})
             cursor = finish
     return {"menu": menu, "menu_conflicts": conflicts, "needs_review": bool(conflicts),
             "schedule_status": status, "cooking_tasks": tasks, "timezone": timezone_name,

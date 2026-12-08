@@ -37,8 +37,11 @@ def calculate_portions(usual_ids, absent_ids, guests, skipped):
     return 0 if skipped else len(set(usual_ids) - set(absent_ids)) + guests
 
 
-def calendar_view(db, household_id, start, end):
-    household = db.get(Household, household_id)
+def calendar_view(db, household_id, start, end, *, include_earlier=False, lock_read=False):
+    # Only read-only entry points take a shared lock. AI generation must not
+    # hold a read lock across a provider call and later upgrade it to a write.
+    query = select(Household).where(Household.id == household_id)
+    household = db.scalar(query.with_for_update(read=True) if lock_read else query)
     recipes = {recipe["id"]: recipe for recipe in recipe_collection(db)}
     selections = db.execute(select(MealRecipe.meal_id, MealRecipe.recipe_id).join(
         MealEntry, MealEntry.id == MealRecipe.meal_id,
@@ -86,7 +89,7 @@ def calendar_view(db, household_id, start, end):
             meal.update(enrich_menu(meal, menus.get(entry.id, []) if entry else [], household.timezone))
             result.append(meal)
     schedule_one_cook(result)
-    return [meal for meal in result if start <= meal["meal_date"] <= end]
+    return [meal for meal in result if meal["meal_date"] <= end and (include_earlier or start <= meal["meal_date"])]
 
 
 def find_rule(db, household_id, rule_id):

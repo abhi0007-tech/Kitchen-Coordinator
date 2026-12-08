@@ -1,6 +1,6 @@
 """Canonical ingredient names and compatible unit conversion."""
 
-from decimal import Decimal
+from decimal import Decimal, localcontext
 import re
 
 
@@ -36,4 +36,6 @@ def unit_conversion(value):
 
 def canonical(name, unit, quantity):
     unit, factor = unit_conversion(unit)
-    return ingredient_key(name), unit, None if quantity is None else Decimal(quantity) * factor
+    with localcontext() as context:
+        context.prec = 50
+        return ingredient_key(name), unit, None if quantity is None else Decimal(quantity) * factor

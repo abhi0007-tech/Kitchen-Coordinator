@@ -61,14 +61,14 @@ def list_meals(household_id: int, start: date, end: date,
     require_household(household_id, user, db, action='meals.read')
     if end < start or (end - start).days > 30:
         raise HTTPException(422, "Choose a date range of 1 to 31 days.")
-    return calendar_view(db, household_id, start, end)
+    return calendar_view(db, household_id, start, end, lock_read=True)
 
 
 @router.get("/meals/{meal_date}/{slot}")
 def read_meal(household_id: int, meal_date: date, slot: Slot,
               user: User = Depends(current_user), db: Session = Depends(get_db)):
     require_household(household_id, user, db, action='meals.read')
-    return next(meal for meal in calendar_view(db, household_id, meal_date, meal_date) if meal["slot"] == slot)
+    return next(meal for meal in calendar_view(db, household_id, meal_date, meal_date, lock_read=True) if meal["slot"] == slot)
 
 
 @router.get("/schedule")
@@ -82,7 +82,7 @@ def today_tomorrow(household_id: int, start_date: date | None = None,
     if start == date.max:
         raise HTTPException(422, "Choose a start date before 9999-12-31.")
     end = start + timedelta(days=1)
-    meals = calendar_view(db, household_id, start, end)
+    meals = calendar_view(db, household_id, start, end, lock_read=True)
     return {"timezone": household.timezone, "today": today, "is_preview": start != today,
             "days": [{"date": day,
                       "label": "Today" if day == today else "Tomorrow" if day == today + timedelta(days=1) else day.strftime("%A"),

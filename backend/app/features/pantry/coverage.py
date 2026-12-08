@@ -1,6 +1,6 @@
 """Meal-only coverage tokens; unmeasured leftovers never become shared stock."""
 
-from decimal import Decimal, localcontext
+from decimal import Decimal
 import hashlib
 import json
 
@@ -8,7 +8,7 @@ from sqlalchemy import select
 
 from app.core.quantities import decimal_text
 from app.features.pantry.models import MealIngredientCoverage
-from app.features.pantry.units import canonical
+from app.features.recipes.ingredients import meal_requirements
 
 
 def token(value):
@@ -16,15 +16,7 @@ def token(value):
 
 
 def requirements(meal):
-    result = {}
-    with localcontext() as context:
-        context.prec = 50
-        for recipe in meal['menu']:
-            for ingredient in recipe['ingredients']:
-                key, unit, quantity = canonical(ingredient['name'], ingredient['unit'], ingredient['quantity'])
-                item = result.setdefault((key, unit), {'quantity': Decimal(0), 'dishes': []})
-                item['quantity'] += quantity
-                item['dishes'].append((recipe['id'], decimal_text(quantity)))
+    result = meal_requirements(meal)
     for value in result.values():
         value['token'] = token({'portions': meal['portions'], 'dishes': value['dishes']})
     return result
