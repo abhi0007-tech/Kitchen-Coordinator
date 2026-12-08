@@ -105,6 +105,7 @@ This is a live provider call, separate from the fake-client automated tests.
 | FastAPI | `AI_USER_CALLS_PER_HOUR`, `AI_HOUSEHOLD_CALLS_PER_HOUR`, `AI_GLOBAL_CALLS_PER_HOUR` | Server-only PostgreSQL-backed usage limits |
 | FastAPI | `COOKIE_SECURE`, `DEMO_ENABLED`, `FRONTEND_DIST` | Server configuration |
 | Container entry point | `PORT` (default `8001`) | Server configuration; explicit Uvicorn CLI flags still control development |
+| Container/release migrations | `MIGRATE_ON_STARTUP`, `MIGRATION_LOCK_TIMEOUT_SECONDS`, `MIGRATION_STATEMENT_TIMEOUT_SECONDS` | Default startup migration; bounded transaction-local timeouts |
 | Local PostgreSQL Compose service | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_PORT` | Root `.env`; password is secret |
 | Worker | None | No worker exists |
 
@@ -119,6 +120,10 @@ and cannot contain credentials, query strings, or fragments.
 
 The Docker frontend stage accepts only the public `VITE_API_BASE_URL` build
 argument (default `/api`). Runtime server secrets are never build arguments.
+
+`/api/ready` performs the database readiness check without an LLM call. See the
+[deployment operations guide](deployment-operations.md) for exact startup,
+locked builds, replica-safe migrations and recovery commands.
 
 ## Production secrets
 

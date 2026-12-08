@@ -5,8 +5,8 @@ variables and how to enable the live provider without exposing a key to React.
 
 The root `render.yaml` defines one Docker web service with `plan: free`.
 React and FastAPI share its HTTPS origin; PostgreSQL runs on Neon. The
-container applies migrations before starting Uvicorn. Place the app and database
-in nearby regions; the Blueprint defaults to Ohio.
+container applies advisory-locked migrations before starting Uvicorn. Place the
+app and database in nearby regions; the Blueprint defaults to Ohio.
 
 Supply `DATABASE_URL` through Render's private Environment settings. Local
 cloud connection settings can be stored in ignored `.local/neon.env`.
@@ -30,7 +30,7 @@ database URL. Automatic deploys are off; deploy later code updates explicitly.
 4. Confirm the service's plan is **Free**. Enter the `DATABASE_URL` from the
    private local cloud configuration when prompted. Leave the other Blueprint
    settings as supplied; they enable the labelled offline demo without an LLM key.
-5. Deploy. Wait for **Live**, then verify `https://YOUR-SERVICE.onrender.com/api/health`
+5. Deploy. Wait for **Live**, then verify `https://YOUR-SERVICE.onrender.com/api/ready`
    returns `{"status":"ok","database":"connected"}`.
 6. Open the HTTPS root in a fresh session and click **Try demo**. Follow the
    README's Saturday example. Run the HTTP smoke against that same public URL:
@@ -41,13 +41,19 @@ database URL. Automatic deploys are off; deploy later code updates explicitly.
    ```
 
 For an existing Render service, select Docker, repository root as the build
-context, `./Dockerfile`, and `/api/health` as the health path. Leave Docker Command
+context, `./Dockerfile`, and `/api/ready` as the health path. Leave Docker Command
 blank so the image's migration/start command runs. Copy the non-secret settings
 from `render.yaml`; add `DATABASE_URL` privately in Environment settings.
 
 Automated deployment can use a Render API key stored only in the ignored
 `.local/render.env` file as `RENDER_API_KEY=...`. Do not paste API keys into chat.
 No credentials are included in the Blueprint.
+
+`https://YOUR-SERVICE.onrender.com/api/health` remains supported. The image uses
+hash-locked Python packages and a relative `/api` frontend URL. See the
+[operations guide](deployment-operations.md) for verified PR/local checks,
+migration timing and replica locks, backups, and rollback after a migration.
+No live rollout was performed during this preparation.
 
 Check the providers' current free-tier limits before deploying. Idle services
 may need time to wake up; retry the health check after a cold start.

@@ -113,7 +113,7 @@ Prerequisites: Python 3.12, Node.js 22, and Docker Desktop with Linux containers
 The commands below use Windows PowerShell.
 
 ```powershell
-git clone https://github.com/abhi0007-tech/Kitchen-Coordinator.git
+git clone --branch refactor/project-structure https://github.com/abhi0007-tech/Kitchen-Coordinator.git
 cd Kitchen-Coordinator
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 python -m venv .venv
@@ -136,6 +136,7 @@ npm.cmd run dev
 | --- | --- |
 | App | http://127.0.0.1:5173 |
 | API health | http://127.0.0.1:8001/api/health |
+| API readiness | http://127.0.0.1:8001/api/ready |
 | API documentation | http://127.0.0.1:8001/docs |
 
 Vite proxies `/api` to FastAPI on port 8001. PostgreSQL persists in a named
@@ -144,10 +145,15 @@ settings; optional provider settings belong in ignored `backend/.env`.
 See the [configuration guide](docs/configuration.md) for precedence, public
 frontend variables, and production secrets.
 
+For production-style single-origin startup after building `frontend/`, run
+`..\.venv\Scripts\python.exe -m app.serve` from `backend/`. It applies migrations
+under the database lock before serving the built app and API on port 8001. The deployment
+[operations guide](docs/deployment-operations.md) covers the container workflow.
+
 ## Tests
 
 Tests use synthetic households in a disposable PostgreSQL schema. The default
-suite blocks external provider HTTP and uses fake models. Two Chromium tests
+suite blocks external provider HTTP and uses fake models. Three Chromium tests
 drive the built React app and real FastAPI server with separate owner/cook
 sessions at phone width, including party approval, purchases and revoked access.
 
@@ -189,6 +195,7 @@ runs migrations before starting the API.
 - [Deploy this repository to Render](https://render.com/deploy?repo=https://github.com/abhi0007-tech/Kitchen-Coordinator)
 - [Rancher deployment](docs/deployment.md)
 - [Configuration and secrets](docs/configuration.md)
+- [CI, migrations, backups and rollback](docs/deployment-operations.md)
 - [Contributing](CONTRIBUTING.md)
 
 External checkout, account registration/invitations, and automated demo-data

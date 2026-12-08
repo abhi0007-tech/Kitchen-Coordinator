@@ -6,6 +6,11 @@ connection once dependencies and the test browser have been installed. Real
 provider HTTP is blocked in default tests; browser requests stay on the local
 test server. The four paid evaluation cases are skipped unless explicitly enabled.
 
+The [PR workflow](../.github/workflows/ci.yaml) uses Linux/Python 3.12 hash locks
+and a disposable PostgreSQL service, and also builds/smoke-tests the production
+image. See [deployment operations](deployment-operations.md) for that command
+and lock regeneration. The Windows setup below retains its existing input files.
+
 ## Setup and full suite
 
 Use the [local environment setup](../README.md#run-locally) first, with
@@ -68,6 +73,9 @@ The second browser test revokes the cook's assignment while their schedule is
 open, verifies the next request is denied, checks that the UI clears the
 household data, and confirms the owner's access remains valid. These are
 browser-emulated phone checks, not physical-device tests.
+
+A third browser test resizes the purchase date controls from 320 to 820 px.
+It covers the native date-input overflow found when introducing Linux CI.
 
 ## Focused coverage
 

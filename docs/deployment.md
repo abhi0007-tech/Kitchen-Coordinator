@@ -19,8 +19,8 @@ context and does not change your default context.
   17 StatefulSet with a 2 GiB persistent volume. No public database port.
 - Namespace-scoped `kitchen-secrets`: runtime database credentials and optional
   LLM key. The frontend uses relative `/api`; it needs no embedded API URL/key.
-- Readiness checks query PostgreSQL. Liveness checks the frontend so a database
-  outage does not repeatedly restart an otherwise healthy web process.
+- `/api/ready` checks PostgreSQL without an LLM call. Liveness checks the frontend
+  so a database outage does not repeatedly restart a healthy web process.
 
 The cluster must have a default storage class, an ingress controller, DNS for
 the public hostname, and a TLS secret for that hostname in the target namespace.
@@ -28,6 +28,10 @@ For a private image registry, configure its pull credentials/service account
 in that namespace before rollout. Use a dedicated demo namespace/database.
 PVCs persist through pod replacement; do not delete the namespace or PVC to
 update the app. Arrange cluster/database backups with the cluster operator.
+
+The [operations guide](deployment-operations.md) covers PR CI, locked images,
+migration locking/timeouts, backup/restore and application rollback after a
+migration. The renderer supports immutable image digests as well as tags.
 
 ## Exact deployment steps (PowerShell, repository root)
 
@@ -93,6 +97,7 @@ update the app. Arrange cluster/database backups with the cluster operator.
 
    ```powershell
    Invoke-RestMethod https://YOUR_PUBLIC_HOSTNAME/api/health
+   Invoke-RestMethod https://YOUR_PUBLIC_HOSTNAME/api/ready
    cd backend
    ..\.venv\Scripts\python.exe -m app.reviewer_smoke --url https://YOUR_PUBLIC_HOSTNAME
    ```
