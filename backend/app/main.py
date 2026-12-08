@@ -62,6 +62,7 @@ async def database_unavailable(request: Request, exc: SQLAlchemyError):
                         headers={"Cache-Control": "no-store"})
 
 
+@app.get("/api/ready", responses={503: {"description": "Database unavailable"}})
 @app.get("/api/health", responses={503: {"description": "Database unavailable"}})
 def health():
     try:

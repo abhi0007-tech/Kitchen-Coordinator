@@ -68,6 +68,9 @@ class Settings:
     ai_user_calls_per_hour: int = 60
     ai_household_calls_per_hour: int = 120
     ai_global_calls_per_hour: int = 500
+    migrate_on_startup: bool = True
+    migration_lock_timeout_seconds: int = 60
+    migration_statement_timeout_seconds: int = 300
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]):
@@ -123,7 +126,10 @@ class Settings:
                    llm_max_response_bytes=bounded_integer(env, 'LLM_MAX_RESPONSE_BYTES', 64000, 1024, 262144),
                    ai_user_calls_per_hour=bounded_integer(env, 'AI_USER_CALLS_PER_HOUR', 60, 1, 10000),
                    ai_household_calls_per_hour=bounded_integer(env, 'AI_HOUSEHOLD_CALLS_PER_HOUR', 120, 1, 20000),
-                   ai_global_calls_per_hour=bounded_integer(env, 'AI_GLOBAL_CALLS_PER_HOUR', 500, 1, 100000))
+                   ai_global_calls_per_hour=bounded_integer(env, 'AI_GLOBAL_CALLS_PER_HOUR', 500, 1, 100000),
+                   migrate_on_startup=boolean(env, 'MIGRATE_ON_STARTUP', True),
+                   migration_lock_timeout_seconds=bounded_integer(env, 'MIGRATION_LOCK_TIMEOUT_SECONDS', 60, 1, 600),
+                   migration_statement_timeout_seconds=bounded_integer(env, 'MIGRATION_STATEMENT_TIMEOUT_SECONDS', 300, 3, 1800))
 
     @property
     def provider_available(self):
