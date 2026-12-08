@@ -61,6 +61,7 @@ generated output, private environment files, and local tooling are omitted.
 │   │   │   ├── 39770eba4d4a_party_reviews_purchases_receipts_and_.py
 │   │   │   ├── 46c0f55abcde_isolated_browser_demo_sessions.py
 │   │   │   ├── 50669bd15888_households_preferences_and_meal_calendar.py
+│   │   │   ├── 897ac321d5ef_order_quantity_conservation.py
 │   │   │   ├── ea761e2fd0b5_shared_pantry_balances_and_external_.py
 │   │   │   └── ec39c21633c8_recipes_ordered_menus_and_household_.py
 │   │   ├── env.py
@@ -82,6 +83,7 @@ generated output, private environment files, and local tooling are omitted.
 │   │   │   ├── config.py
 │   │   │   ├── permissions.py
 │   │   │   ├── quantities.py
+│   │   │   ├── revisions.py
 │   │   │   └── schemas.py
 │   │   ├── db/
 │   │   │   ├── models.py
@@ -121,6 +123,7 @@ generated output, private environment files, and local tooling are omitted.
 │   │   │   │   └── units.py
 │   │   │   └── recipes/
 │   │   │       ├── catalog.py
+│   │   │       ├── ingredients.py
 │   │   │       ├── menu.py
 │   │   │       ├── models.py
 │   │   │       ├── routes.py
@@ -137,12 +140,14 @@ generated output, private environment files, and local tooling are omitted.
 │   │   ├── conftest.py
 │   │   ├── test_assistant.py
 │   │   ├── test_authorization.py
+│   │   ├── test_calculations.py
 │   │   ├── test_config.py
 │   │   ├── test_demo.py
 │   │   ├── test_groceries.py
 │   │   ├── test_llm.py
 │   │   ├── test_menus.py
 │   │   ├── test_planning.py
+│   │   ├── test_planning_revisions.py
 │   │   └── test_purchasing.py
 │   ├── alembic.ini
 │   ├── pytest.ini
@@ -205,9 +210,11 @@ generated output, private environment files, and local tooling are omitted.
 
 ## Running and deployment
 
-Existing API URLs, environment variable names, database tables and migration
-history are unchanged. Alembic retains its standard `backend/alembic/` layout.
-No schema migration is needed for these Python module moves.
+Existing API URLs and environment variable names are retained. Alembic keeps its
+standard `backend/alembic/` layout and published migration history. Apply the new
+`897ac321d5ef` quantity-conservation checks with `alembic upgrade head`. See the
+[calculation guide](meal-calculations.md) for shared functions, conditional edit
+revisions, allocation behavior and purchase-history guarantees.
 
 From `backend/`, use the existing commands:
 

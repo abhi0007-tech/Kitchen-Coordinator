@@ -73,6 +73,9 @@ See the [complete source tree and editing guide](docs/project-structure.md) for
 where to change dietary rules, the cook's daily screen, and LLM prompts.
 The [household permission table](docs/authorization.md) documents role boundaries,
 assignment revocation, nested record checks, and AI access.
+The [calculation guide](docs/meal-calculations.md) covers shared ingredient
+requirements, stock allocation across date windows, stale edits, and purchase
+history, with the isolated 600 g required / 350 g shortage example.
 
 ## Try the demo
 
