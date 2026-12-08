@@ -6,10 +6,10 @@ services:
     runtime: docker
     plan: free
     region: ohio
-    autoDeployTrigger: off
+    autoDeployTrigger: 'off'
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    healthCheckPath: /api/health
+    healthCheckPath: /api/ready
     envVars:
       - key: DATABASE_URL
         sync: false
@@ -23,3 +23,5 @@ services:
         value: provider
       - key: PORT
         value: '10000'
+      - key: MIGRATE_ON_STARTUP
+        value: 'true'

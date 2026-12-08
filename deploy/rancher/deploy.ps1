@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory=$true)][string]$Context,
     [Parameter(Mandatory=$true)][ValidatePattern('^[a-z0-9][a-z0-9-]*$')][string]$Namespace,
-    [Parameter(Mandatory=$true)][ValidatePattern('^[A-Za-z0-9./:_-]+:[A-Za-z0-9._-]+$')][string]$Image,
+    [Parameter(Mandatory=$true)][ValidatePattern('^[A-Za-z0-9./:_-]+(?::[A-Za-z0-9._-]+|@sha256:[a-f0-9]{64})$')][string]$Image,
     [Parameter(Mandatory=$true)][ValidatePattern('^[a-z0-9.-]+$')][string]$Hostname,
     [Parameter(Mandatory=$true)][string]$IngressClass,
     [string]$TlsSecret = 'kitchen-tls',

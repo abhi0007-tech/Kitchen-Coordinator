@@ -36,6 +36,8 @@ spec:
               value: provider
             - name: PORT
               value: '8001'
+            - name: MIGRATE_ON_STARTUP
+              value: 'true'
           resources:
             requests:
               cpu: 100m
@@ -53,14 +55,14 @@ spec:
               mountPath: /tmp
           startupProbe:
             httpGet:
-              path: /api/health
+              path: /api/ready
               port: 8001
             periodSeconds: 5
             timeoutSeconds: 5
             failureThreshold: 60
           readinessProbe:
             httpGet:
-              path: /api/health
+              path: /api/ready
               port: 8001
             timeoutSeconds: 5
           livenessProbe:

@@ -1,0 +1,83 @@
+name: Kitchen checks
+
+on:
+  pull_request:
+  push:
+    branches: [main, refactor/project-structure]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kitchen-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+        env:
+          POSTGRES_USER: kitchen_ci
+          POSTGRES_PASSWORD: synthetic_ci_password
+          POSTGRES_DB: kitchen_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U kitchen_ci -d kitchen_ci"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      DATABASE_URL: postgresql+psycopg://kitchen_ci:synthetic_ci_password@127.0.0.1:5432/kitchen_ci
+      LLM_API_KEY: ''
+      OPENAI_API_KEY: ''
+      LLM_REQUIRED: 'false'
+      LLM_BASE_URL: https://provider.invalid/v1
+      AI_MODEL_MODE: provider
+      DEMO_AI_MODE: demo
+      COOKIE_SECURE: 'false'
+      VITE_API_BASE_URL: /api
+      LANGSMITH_TRACING: 'false'
+      LANGCHAIN_TRACING_V2: 'false'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.lock
+      - name: Install locked frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Frontend tests and production build
+        working-directory: frontend
+        run: |
+          npm test
+          npm run build
+      - name: Install locked backend dependencies
+        run: |
+          python -m pip install --require-hashes -r backend/requirements-dev.lock
+          python -m pip check
+          python deploy/check_locks.py
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libatomic1
+          python -m playwright install --with-deps chromium
+      - name: Migrations and offline backend/browser suite
+        working-directory: backend
+        run: |
+          python -m app.migrate
+          python -m alembic check
+          python -m pytest -q --tb=short
+      - name: Build production image
+        run: docker build --build-arg VITE_API_BASE_URL=/api -t kitchen-coordinator:ci .
+      - name: Smoke test disposable production stack
+        run: python deploy/smoke.py --image kitchen-coordinator:ci --port 10000
