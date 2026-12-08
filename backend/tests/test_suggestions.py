@@ -83,3 +83,30 @@ def test_headcount_changed_after_suggestion_requires_recalculated_review(demo, m
     assert meal['portions'] == 10 and meal['menu'][0]['ingredients'][0]['quantity'] == '750'
     assert confirm(cook, current).status_code == 200
     assert home.get(meal_path(home)).json()['portions'] == 10
+
+
+def test_stale_explicit_serving_request_shows_current_headcount(demo, model):
+    home, cook, _ = demo
+    recipe = next(r['id'] for r in cook.get(base(cook) + '/recipes').json() if r['slug'] == 'jeera-rice')
+    response = suggest(cook, model, [recipe], desired_servings=12)
+    assert response.status_code == 201
+    draft = response.json()
+    assert home.put(meal_path(home), json={'guest_count': 6, 'serving_time': '19:00', 'dietary_rule': 'Vegetarian'}).status_code == 200
+    stale = confirm(cook, draft)
+    assert stale.status_code == 409
+    preview = stale.json()['detail']['current']['preview']
+    assert preview['current_meals'][0]['portions'] == 10
+    assert '10 diners' in preview['question']
+
+
+def test_context_allowlist_omits_unrelated_data_and_extra_record_fields():
+    from app.ai.context import planning_context
+    meal = {'meal_date': SATURDAY, 'slot': 'dinner', 'portions': 12,
+            'rules': [{'category': 'dietary', 'strictness': 'required', 'description': 'Vegetarian',
+                       'invitation_token': 'DO_NOT_SEND_TOKEN'}], 'previous_conflicts': [],
+            'candidates': [{'id': 1, 'slug': 'rice', 'name': 'Rice', 'dietary_tags': ['vegetarian'],
+                            'description': 'DO_NOT_SEND_DESCRIPTION', 'total_minutes': 25,
+                            'ingredients': [{'name': 'Rice', 'unit': 'g', 'quantity': '200'}]}]}
+    payload = planning_context([meal], [{'ingredient_key': 'unrelated', 'unit': 'g', 'quantity': '99', 'state': 'confirmed'}])
+    assert 'DO_NOT_SEND' not in json.dumps(payload)
+    assert payload['meals'][0]['pantry'] == []

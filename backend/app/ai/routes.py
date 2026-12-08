@@ -68,7 +68,7 @@ def message(household_id: int, data: MessageInput, now: datetime = Depends(curre
                          intent={}, messages=[{'role': 'user', 'content': data.message, 'key': str(data.client_key)}],
                          proposal={}, preview={}, created_at=now, updated_at=now)
     try:
-        intent, steps, question = generate(db, row, user, row.messages, model)
+        intent, steps, question = generate(db, row, user, row.messages, model, now=now)
     except ModelUnavailable as error:
         raise HTTPException(503, str(error)) from None
     lock_household(db, household_id)
@@ -101,7 +101,7 @@ def reply(household_id: int, draft_id: str, data: ReplyInput, now: datetime = De
                               {'role': 'user', 'content': data.message, 'key': str(data.client_key)}]
     old_version = row.version
     try:
-        intent, steps, question = generate(db, row, user, messages, model)
+        intent, steps, question = generate(db, row, user, messages, model, now=now)
     except ModelUnavailable as error:
         raise HTTPException(503, str(error)) from None
     lock_household(db, household_id)

@@ -39,3 +39,16 @@ class AssistantDraft(Base):
     revision: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class AIUsageWindow(Base):
+    """Conservative hourly HTTP-attempt reservations, shared by API replicas.
+
+    Scope keys contain only internal IDs (or 'global'), never kitchen text.
+    No foreign keys: metering commits independently of a draft transaction.
+    """
+    __tablename__ = 'ai_usage_windows'
+    __table_args__ = (CheckConstraint('reserved_calls >= 0', name='ck_ai_reserved_calls'),)
+    scope_key: Mapped[str] = mapped_column(String(80), primary_key=True)
+    window_start: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
+    reserved_calls: Mapped[int] = mapped_column(Integer)

@@ -498,19 +498,16 @@ def test_provider_adapter_structured_output_and_safe_failure(monkeypatch, result
     monkeypatch.setenv('LLM_API_KEY', 'test-key-that-must-not-appear-in-errors')
     monkeypatch.setenv('LLM_BASE_URL', 'https://api.openai.com/v1')
     monkeypatch.setenv('LLM_MODEL', 'configured-test-model')
-    class Client:
-        def __init__(self, **kwargs):
-            assert kwargs['follow_redirects'] is False
-        def __enter__(self):
-            return self
-        def __exit__(self, *args):
-            return False
-        def post(self, url, **kwargs):
-            captured.update(kwargs)
-            body = {'pantry': [{'kind': 'measured', 'ingredient': 'rice', 'quantity': '500', 'unit': 'g'}]}
-            message = {'content': 'bad JSON' if result == 'invalid_json' else json.dumps(body), 'refusal': 'Refused' if result == 'refusal' else None}
-            return httpx.Response(401 if result == 'http_error' else 200,
-                json={'choices': [{'finish_reason': 'stop', 'message': message}]}, request=httpx.Request('POST', url))
+    original = httpx.Client
+    def handler(request):
+        captured['json'] = json.loads(request.content)
+        body = {'pantry': [{'kind': 'measured', 'ingredient': 'rice', 'quantity': '500', 'unit': 'g'}]}
+        message = {'content': 'bad JSON' if result == 'invalid_json' else json.dumps(body), 'refusal': 'Refused' if result == 'refusal' else None}
+        return httpx.Response(401 if result == 'http_error' else 200,
+            json={'choices': [{'finish_reason': 'stop', 'message': message}]})
+    def Client(**kwargs):
+        assert kwargs['follow_redirects'] is False
+        return original(transport=httpx.MockTransport(handler), **kwargs)
     monkeypatch.setattr('app.integrations.llm.httpx.Client', Client)
     if result == 'valid':
         assert ProviderModel().complete(Extraction, 'Return JSON', {}) .pantry[0].quantity == 500
@@ -521,3 +518,4 @@ def test_provider_adapter_structured_output_and_safe_failure(monkeypatch, result
         with pytest.raises(ModelUnavailable) as error:
             ProviderModel().complete(Extraction, 'Return JSON', {})
         assert 'test-key' not in str(error.value) and '401' not in str(error.value)
+    assert captured['json']['model'] == 'configured-test-model'

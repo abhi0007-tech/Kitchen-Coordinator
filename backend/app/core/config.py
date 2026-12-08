@@ -37,6 +37,16 @@ def mode(env, name, default):
     return value
 
 
+def bounded_integer(env, name, default, minimum, maximum):
+    try:
+        value = int(env.get(name, str(default)))
+        if not minimum <= value <= maximum:
+            raise ValueError()
+        return value
+    except (TypeError, ValueError):
+        raise ConfigurationError(f'{name} must be an integer from {minimum} to {maximum}.') from None
+
+
 @dataclass(frozen=True)
 class Settings:
     database_url: SecretStr | None = field(default=None, repr=False)
@@ -50,6 +60,14 @@ class Settings:
     llm_required: bool = False
     port: int = 8001
     frontend_dist: Path = ROOT / 'frontend' / 'dist'
+    llm_timeout_seconds: int = 15
+    llm_max_retries: int = 1
+    llm_max_input_bytes: int = 48000
+    llm_max_output_tokens: int = 2048
+    llm_max_response_bytes: int = 64000
+    ai_user_calls_per_hour: int = 60
+    ai_household_calls_per_hour: int = 120
+    ai_global_calls_per_hour: int = 500
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]):
@@ -84,8 +102,8 @@ class Settings:
         except ValueError:
             raise ConfigurationError('LLM_BASE_URL must use HTTPS (or local HTTP) without credentials, query, or fragment.') from None
         model = env.get('LLM_MODEL', 'gpt-4o-mini').strip()
-        if not model:
-            raise ConfigurationError('LLM_MODEL must not be empty.')
+        if not model or len(model) > 100 or not model.isascii() or any(char.isspace() or ord(char) < 32 for char in model):
+            raise ConfigurationError('LLM_MODEL must be a model identifier of 1 to 100 ASCII characters without whitespace.')
         key = env.get('LLM_API_KEY', '').strip() or env.get('OPENAI_API_KEY', '').strip()
         frontend_dist = env.get('FRONTEND_DIST', str(ROOT / 'frontend' / 'dist')).strip()
         if not frontend_dist:
@@ -97,7 +115,15 @@ class Settings:
                    demo_enabled=boolean(env, 'DEMO_ENABLED', True),
                    cookie_secure=boolean(env, 'COOKIE_SECURE', False),
                    llm_required=boolean(env, 'LLM_REQUIRED', False), port=port,
-                   frontend_dist=Path(frontend_dist))
+                   frontend_dist=Path(frontend_dist),
+                   llm_timeout_seconds=bounded_integer(env, 'LLM_TIMEOUT_SECONDS', 15, 1, 60),
+                   llm_max_retries=bounded_integer(env, 'LLM_MAX_RETRIES', 1, 0, 1),
+                   llm_max_input_bytes=bounded_integer(env, 'LLM_MAX_INPUT_BYTES', 48000, 1000, 100000),
+                   llm_max_output_tokens=bounded_integer(env, 'LLM_MAX_OUTPUT_TOKENS', 2048, 128, 4096),
+                   llm_max_response_bytes=bounded_integer(env, 'LLM_MAX_RESPONSE_BYTES', 64000, 1024, 262144),
+                   ai_user_calls_per_hour=bounded_integer(env, 'AI_USER_CALLS_PER_HOUR', 60, 1, 10000),
+                   ai_household_calls_per_hour=bounded_integer(env, 'AI_HOUSEHOLD_CALLS_PER_HOUR', 120, 1, 20000),
+                   ai_global_calls_per_hour=bounded_integer(env, 'AI_GLOBAL_CALLS_PER_HOUR', 500, 1, 100000))
 
     @property
     def provider_available(self):

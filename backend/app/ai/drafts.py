@@ -1,6 +1,7 @@
 """Private draft lifecycle, clarification and preview preparation."""
 
 import re
+from datetime import datetime, timezone
 
 from fastapi import HTTPException
 from fastapi.encoders import jsonable_encoder
@@ -10,7 +11,9 @@ from app.ai.graph import run_workflow
 from app.ai.models import AssistantDraft
 from app.ai.proposals import Resolver, build_preview, model_context
 from app.ai.schemas import AssistantIntent, Clarification
+from app.ai.usage import reserve_calls
 from app.core.auth import require_household
+from app.core.config import get_settings
 from app.features.groceries.purchasing_service import digest
 from app.features.households.models import Diner
 from app.features.recipes.catalog import recipe_collection
@@ -50,6 +53,12 @@ def stamp(row, intent, proposal, preview, base_token, now, status):
     row.version = digest({'id': row.id, 'revision': row.revision, 'preview': preview, 'intent': row.intent})
 
 
+def current_meals(db, row, user):
+    resolver = Resolver(db, row.household_id, user, row.anchor_date, row.context)
+    return [resolver.before[resolver.target(target['date'], target['slot'])]
+            for target in row.proposal.get('targets', [])]
+
+
 def prepare(db, row, user, intent, steps, now, question=None, *, stale=False):
     require_household(row.household_id, user, db, action='assistant.draft')
     if question:
@@ -60,22 +69,19 @@ def prepare(db, row, user, intent, steps, now, question=None, *, stale=False):
                                                row.anchor_date, row.context, row.id, now)
         stamp(row, intent, proposal, {**preview, 'steps': steps}, base, now, 'preview')
     except Clarification as error:
-        stamp(row, intent, {}, {'question': error.question, 'steps': steps}, '', now, 'clarifying')
+        updated = {'current_meals': jsonable_encoder(current_meals(db, row, user))} if stale else {}
+        stamp(row, intent, {}, {'question': error.question, 'steps': steps, **updated}, '', now, 'clarifying')
     except ValueError:
         raise HTTPException(422, 'The proposed values are invalid. Check the local time, quantity and unit, then preview again.') from None
     except HTTPException as error:
         if not stale or error.status_code not in (409, 422):
             raise
-        resolver = Resolver(db, row.household_id, user, row.anchor_date, row.context)
-        current = []
-        for target in row.proposal.get('targets', []):
-            key = resolver.target(target['date'], target['slot'])
-            current.append(resolver.before[key])
+        current = current_meals(db, row, user)
         stamp(row, intent, {}, {'question': f'The updated kitchen no longer accepts this proposal: {error.detail}',
                                'current_meals': jsonable_encoder(current), 'steps': steps}, '', now, 'clarifying')
 
 
-def generate(db, row, user, messages, model):
+def generate(db, row, user, messages, model, *, now=None):
     # Context contains only this authorized household's operational data.
     context = model_context(Resolver(db, row.household_id, user, row.anchor_date, row.context))
     def planning(intent):
@@ -83,8 +89,17 @@ def generate(db, row, user, messages, model):
         return resolver.resolve(intent, include_menus=False)[1]
     try:
         class AuthorizedModel:
+            calls = 0
+
             def complete(self, schema, instructions, payload):
                 # A workflow can make several calls; recheck before each one.
+                require_household(row.household_id, user, db, action='assistant.use')
+                self.calls += 1
+                if self.calls > 3:
+                    raise ModelUnavailable('The assistant call limit was reached. Use manual menu selection.')
+                settings = get_settings()
+                reserve_calls(db, row.household_id, user.id, now or datetime.now(timezone.utc),
+                              settings.llm_max_retries + 1 if model.mode == 'provider' else 1)
                 require_household(row.household_id, user, db, action='assistant.use')
                 return model.complete(schema, instructions, payload)
 
