@@ -130,3 +130,7 @@ minimal context, timeout/manual fallback, stale attendance/diet, permissions,
 quota persistence/concurrency, redacted telemetry, size limits and retries.
 They use scripted models or fake HTTP transports against disposable PostgreSQL
 schemas. They make no live provider calls and need no paid key.
+
+The [test guide](testing.md) includes the real React/FastAPI browser journey and
+four separate model-quality examples. Replays run offline by default; real
+provider evaluation requires `--live-model-evals` and may incur charges.

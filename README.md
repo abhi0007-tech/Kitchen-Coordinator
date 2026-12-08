@@ -146,10 +146,18 @@ frontend variables, and production secrets.
 
 ## Tests
 
-Backend integration tests use an isolated PostgreSQL schema and fake providers.
-Coverage includes household isolation, dietary validation, recipe scaling,
-stock allocation, approvals, stale drafts, and duplicate confirmations,
-receipts, and meal completions.
+Tests use synthetic households in a disposable PostgreSQL schema. The default
+suite blocks external provider HTTP and uses fake models. Two Chromium tests
+drive the built React app and real FastAPI server with separate owner/cook
+sessions at phone width, including party approval, purchases and revoked access.
+
+First install `backend/requirements-dev.txt`, build the frontend with
+`npm.cmd run build` from `frontend/`, and install the test browser from
+`backend/`:
+
+```powershell
+..\.venv\Scripts\python.exe -m playwright install chromium
+```
 
 From `backend/`:
 
@@ -167,9 +175,10 @@ npm.cmd test
 npm.cmd run build
 ```
 
-Automated tests require no paid model key. The optional
-`python -m app.assistant_smoke` command makes a live provider request when a
-server-side key is configured.
+See the [test guide](docs/testing.md) for setup, coverage, focused commands,
+and the separate **paid, opt-in** model-quality examples. No model key is needed
+for the default suite. The optional `python -m app.assistant_smoke` command also
+makes a live provider request when a server-side key is configured.
 
 ## Deployment
 

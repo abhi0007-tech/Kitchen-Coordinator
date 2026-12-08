@@ -144,8 +144,10 @@ settings dictionaries, prompts, provider responses, cookies, or request headers.
 
 ## Tests and credential rotation
 
-Backend tests clear provider keys and use injected structured models or fake
-HTTP clients. They need the local PostgreSQL test database, not a paid LLM key:
+Default backend tests clear provider keys, block real external provider HTTP,
+and use injected structured models or fake HTTP clients. They need local
+PostgreSQL and a built frontend/test browser for the browser journeys, not a
+paid LLM key. See the [test setup and opt-in quality guide](testing.md).
 
 ```powershell
 cd backend
