@@ -41,7 +41,9 @@ integrations.
   `frontend/src/features/households/HouseholdSwitcher.jsx` selects the active
   assignment; `frontend/src/lib/membershipWatcher.js` refreshes current access.
   See the [permission table](authorization.md) for role and revocation behavior.
-- `ai/` owns draft state, structured outputs, prompts, and LangGraph routing.
+- `ai/` owns draft state, structured outputs, allowlisted context, prompts,
+  LangGraph routing, and PostgreSQL-backed usage reservations. See the
+  [menu-suggestion guide](menu-suggestions.md) for limits and confirmation.
   `integrations/llm.py` handles provider HTTP calls and server-side credentials.
   Model proposals still pass through permission checks and domain services.
 - `demo/` remains separate on both sides. Seed data, role switching, and the
@@ -62,6 +64,7 @@ generated output, private environment files, and local tooling are omitted.
 │   │   │   ├── 46c0f55abcde_isolated_browser_demo_sessions.py
 │   │   │   ├── 50669bd15888_households_preferences_and_meal_calendar.py
 │   │   │   ├── 897ac321d5ef_order_quantity_conservation.py
+│   │   │   ├── b83a32f906d1_shared_ai_usage_limits.py
 │   │   │   ├── ea761e2fd0b5_shared_pantry_balances_and_external_.py
 │   │   │   └── ec39c21633c8_recipes_ordered_menus_and_household_.py
 │   │   ├── env.py
@@ -69,13 +72,15 @@ generated output, private environment files, and local tooling are omitted.
 │   ├── app/
 │   │   ├── ai/
 │   │   │   ├── dependencies.py
+│   │   │   ├── context.py
 │   │   │   ├── drafts.py
 │   │   │   ├── graph.py
 │   │   │   ├── models.py
 │   │   │   ├── prompts.py
 │   │   │   ├── proposals.py
 │   │   │   ├── routes.py
-│   │   │   └── schemas.py
+│   │   │   ├── schemas.py
+│   │   │   └── usage.py
 │   │   ├── core/
 │   │   │   ├── auth.py
 │   │   │   ├── auth_schemas.py
@@ -139,6 +144,7 @@ generated output, private environment files, and local tooling are omitted.
 │   ├── tests/
 │   │   ├── conftest.py
 │   │   ├── test_assistant.py
+│   │   ├── test_ai_limits.py
 │   │   ├── test_authorization.py
 │   │   ├── test_calculations.py
 │   │   ├── test_config.py
@@ -148,7 +154,8 @@ generated output, private environment files, and local tooling are omitted.
 │   │   ├── test_menus.py
 │   │   ├── test_planning.py
 │   │   ├── test_planning_revisions.py
-│   │   └── test_purchasing.py
+│   │   ├── test_purchasing.py
+│   │   └── test_suggestions.py
 │   ├── alembic.ini
 │   ├── pytest.ini
 │   ├── requirements-dev.txt
@@ -212,7 +219,8 @@ generated output, private environment files, and local tooling are omitted.
 
 Existing API URLs and environment variable names are retained. Alembic keeps its
 standard `backend/alembic/` layout and published migration history. Apply the new
-`897ac321d5ef` quantity-conservation checks with `alembic upgrade head`. See the
+`b83a32f906d1` assistant usage counters (and preceding quantity checks) with
+`alembic upgrade head`. See the
 [calculation guide](meal-calculations.md) for shared functions, conditional edit
 revisions, allocation behavior and purchase-history guarantees.
 

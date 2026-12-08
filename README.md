@@ -76,6 +76,9 @@ assignment revocation, nested record checks, and AI access.
 The [calculation guide](docs/meal-calculations.md) covers shared ingredient
 requirements, stock allocation across date windows, stale edits, and purchase
 history, with the isolated 600 g required / 350 g shortage example.
+The [menu-suggestion guide](docs/menu-suggestions.md) explains minimal provider
+context, catalog validation, draft confirmation, shared usage limits and manual
+fallback when the provider is unavailable.
 
 ## Try the demo
 

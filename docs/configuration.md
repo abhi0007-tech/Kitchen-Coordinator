@@ -101,6 +101,8 @@ This is a live provider call, separate from the fake-client automated tests.
 | FastAPI + migrations | `DATABASE_URL` | Secret; required PostgreSQL connection |
 | FastAPI provider | `LLM_API_KEY`, fallback `OPENAI_API_KEY` | Secret; Authorization header only |
 | FastAPI provider | `LLM_BASE_URL`, `LLM_MODEL`, `LLM_REQUIRED`, `AI_MODEL_MODE`, `DEMO_AI_MODE` | Server configuration |
+| FastAPI provider | `LLM_TIMEOUT_SECONDS`, `LLM_MAX_RETRIES`, `LLM_MAX_INPUT_BYTES`, `LLM_MAX_OUTPUT_TOKENS`, `LLM_MAX_RESPONSE_BYTES` | Server-only time and size limits |
+| FastAPI | `AI_USER_CALLS_PER_HOUR`, `AI_HOUSEHOLD_CALLS_PER_HOUR`, `AI_GLOBAL_CALLS_PER_HOUR` | Server-only PostgreSQL-backed usage limits |
 | FastAPI | `COOKIE_SECURE`, `DEMO_ENABLED`, `FRONTEND_DIST` | Server configuration |
 | Container entry point | `PORT` (default `8001`) | Server configuration; explicit Uvicorn CLI flags still control development |
 | Local PostgreSQL Compose service | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_PORT` | Root `.env`; password is secret |
@@ -155,3 +157,7 @@ local environment and the deployment's secret settings. For a Neon database
 password, update `.local/neon.env` and each deployed `DATABASE_URL`. Do not paste
 replacement credentials into chat or commit them. Configuration checks do not
 revoke credentials or rewrite Git history.
+
+Provider bounds, shared attempt quotas, safe telemetry and the manual menu path
+are documented in the [menu-suggestion guide](menu-suggestions.md). Apply
+`alembic upgrade head` before starting a backend that uses the usage limiter.
