@@ -135,7 +135,11 @@ def test_two_roles_purchase_retry_and_headcount_change(browser_app, pages):
     expect(cook.get_by_role('heading', name=f'uncooked rice · Purchase #{purchase_id}', exact=True)).to_have_count(1)
     # The incoming line remains 650 g; reduced future demand only allocates 500 g.
     expect(cook.locator('.delivery-line').filter(has_text='Outstanding 650')).to_have_count(1)
-    assert cook.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+    overflow = cook.evaluate("""() => [...document.querySelectorAll('main *')]
+        .map(node => ({tag: node.tagName, classes: node.className,
+                      right: node.getBoundingClientRect().right, text: node.textContent.slice(0, 90)}))
+        .filter(node => node.right > innerWidth + 1).slice(0, 12)""")
+    assert cook.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), overflow
 
 
 def test_open_cook_page_loses_access_after_assignment_ends(browser_app, pages, test_engine):
@@ -159,3 +163,14 @@ def test_open_cook_page_loses_access_after_assignment_ends(browser_app, pages, t
         data={'ingredient': 'rice', 'unit': 'g', 'state': 'confirmed', 'quantity': '999'}).status == 404
     owner.reload()
     expect(owner.get_by_role('heading', name=browser_app['name'], exact=True)).to_be_visible()
+
+
+def test_purchase_date_controls_fit_phone_and_tablet_widths(browser_app, pages):
+    owner, _ = pages
+    sign_in(owner, browser_app, 'owner')
+    owner.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Purchases & deliveries').click()
+    expect(owner.get_by_label('Shortages from')).to_be_visible()
+    for width in [320, 390, 560, 820]:
+        owner.set_viewport_size({'width': width, 'height': 844})
+        expect(owner.get_by_label('Through', exact=True)).to_be_visible()
+        assert owner.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), f'{width}px'
