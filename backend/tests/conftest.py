@@ -11,7 +11,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 from sqlalchemy.schema import CreateSchema, DropSchema
 
@@ -53,6 +53,10 @@ def test_engine():
         isolated.dispose()
         assert schema.startswith("kc_test_") and len(schema) == 40
         with engine.begin() as connection:
+            # DDL cleanup can exceed the API's short statement timeout on a
+            # busy development machine. Bound lock waits separately.
+            connection.execute(text("SET LOCAL lock_timeout = '5s'"))
+            connection.execute(text("SET LOCAL statement_timeout = '30s'"))
             connection.execute(DropSchema(schema, cascade=True))
 
 
