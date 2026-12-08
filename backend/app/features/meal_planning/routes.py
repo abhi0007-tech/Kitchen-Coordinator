@@ -22,13 +22,13 @@ router = APIRouter(prefix="/api/households/{household_id}", tags=["Household pla
 
 @router.get("/rules")
 def list_rules(household_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_household(household_id, user, db)
+    require_household(household_id, user, db, action='preferences.read')
     return [rule_view(rule) for rule in db.scalars(select(FoodRule).where(FoodRule.household_id == household_id).order_by(FoodRule.id))]
 
 
 @router.post("/rules", status_code=201)
 def create_rule(household_id: int, data: RuleInput, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_household(household_id, user, db, edit=True)
+    require_household(household_id, user, db, action='preferences.write')
     db.scalar(select(Household).where(Household.id == household_id).with_for_update())
     rule = FoodRule(household_id=household_id, **data.model_dump())
     db.add(rule)
@@ -38,7 +38,7 @@ def create_rule(household_id: int, data: RuleInput, user: User = Depends(current
 
 @router.put("/rules/{rule_id}")
 def update_rule(household_id: int, rule_id: int, data: RuleInput, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_household(household_id, user, db, edit=True)
+    require_household(household_id, user, db, action='preferences.write')
     db.scalar(select(Household).where(Household.id == household_id).with_for_update())
     rule = find_rule(db, household_id, rule_id)
     for key, value in data.model_dump().items():
@@ -49,7 +49,7 @@ def update_rule(household_id: int, rule_id: int, data: RuleInput, user: User = D
 
 @router.delete("/rules/{rule_id}", status_code=204)
 def remove_rule(household_id: int, rule_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_household(household_id, user, db, edit=True)
+    require_household(household_id, user, db, action='preferences.write')
     db.scalar(select(Household).where(Household.id == household_id).with_for_update())
     db.delete(find_rule(db, household_id, rule_id))
     db.commit()
@@ -58,7 +58,7 @@ def remove_rule(household_id: int, rule_id: int, user: User = Depends(current_us
 @router.get("/meals")
 def list_meals(household_id: int, start: date, end: date,
                user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_household(household_id, user, db)
+    require_household(household_id, user, db, action='meals.read')
     if end < start or (end - start).days > 30:
         raise HTTPException(422, "Choose a date range of 1 to 31 days.")
     return calendar_view(db, household_id, start, end)
@@ -67,7 +67,7 @@ def list_meals(household_id: int, start: date, end: date,
 @router.get("/meals/{meal_date}/{slot}")
 def read_meal(household_id: int, meal_date: date, slot: Slot,
               user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_household(household_id, user, db)
+    require_household(household_id, user, db, action='meals.read')
     return next(meal for meal in calendar_view(db, household_id, meal_date, meal_date) if meal["slot"] == slot)
 
 
@@ -75,7 +75,7 @@ def read_meal(household_id: int, meal_date: date, slot: Slot,
 def today_tomorrow(household_id: int, start_date: date | None = None,
                    now: datetime = Depends(current_time), user: User = Depends(current_user),
                    db: Session = Depends(get_db)):
-    require_household(household_id, user, db)
+    require_household(household_id, user, db, action='schedule.read')
     household = db.get(Household, household_id)
     today = now.astimezone(ZoneInfo(household.timezone)).date()
     start = start_date or today

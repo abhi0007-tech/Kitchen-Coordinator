@@ -26,6 +26,10 @@ def no_paid_provider_key(monkeypatch):
     monkeypatch.delenv('LLM_API_KEY', raising=False)
     monkeypatch.delenv('OPENAI_API_KEY', raising=False)
     monkeypatch.setenv('LLM_REQUIRED', 'false')
+    # Local development may enable the live provider for demo sessions.
+    # Pin test modes so no user's private provider settings affect this suite.
+    monkeypatch.setenv('AI_MODEL_MODE', 'provider')
+    monkeypatch.setenv('DEMO_AI_MODE', 'demo')
 
 
 @pytest.fixture(scope="session")

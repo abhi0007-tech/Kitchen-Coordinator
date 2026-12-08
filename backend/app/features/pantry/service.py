@@ -17,7 +17,7 @@ def pantry_view(row):
 
 
 def write_pantry(db, household_id, data, user, now):
-    require_cook(household_id, user, db)
+    require_cook(household_id, user, db, action='pantry.write')
     db.scalar(select(Household).where(Household.id == household_id).with_for_update())
     key, unit, quantity = canonical(data.ingredient, data.unit, data.quantity)
     values = {"state": data.state, "quantity": quantity}

@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core.auth_schemas import LoginInput
 from app.core.config import get_settings
+from app.core.permissions import can_perform, changes_data
 from app.db.session import get_db
 from app.features.households.models import Household, LoginSession, Membership, User
 
@@ -52,13 +53,28 @@ def current_user(request: Request, db: Session = Depends(get_db)) -> User:
     return user
 
 
-def require_household(household_id: int, user: User, db: Session, *, edit=False):
-    membership = db.get(Membership, (household_id, user.id))
-    if not membership:
-        # Do not reveal whether another household or its records exist.
-        raise HTTPException(404, "Household not found.")
-    if edit and membership.role != "household":
-        raise HTTPException(403, "Only household users can edit this plan.")
+def require_household(household_id: int, user: User, db: Session, *, edit=False, action='read'):
+    # Preserve existing service callers while named actions make route policy explicit.
+    action = 'meals.write' if edit else action
+    query = select(Membership).where(
+        Membership.household_id == household_id, Membership.user_id == user.id,
+    ).execution_options(populate_existing=True)
+
+    def check(membership):
+        if membership is None:
+            # Hide whether the household exists, and let an open page clear its data.
+            raise HTTPException(404, "Household not found.", headers={'X-Household-Access': 'unavailable'})
+        if not can_perform(membership.role, action):
+            raise HTTPException(403, "Your household role cannot perform this action.")
+        return membership
+
+    # Always query PostgreSQL, including when this Session has an old cached membership.
+    membership = check(db.scalar(query))
+    if changes_data(action):
+        # Use the existing household-first write lock order. The shared membership
+        # lock serializes a concurrent assignment deletion with this transaction.
+        db.scalar(select(Household).where(Household.id == household_id).with_for_update())
+        membership = check(db.scalar(query.with_for_update(read=True)))
     return membership
 
 
@@ -109,7 +125,8 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
     response.delete_cookie(COOKIE, path="/api", httponly=True, samesite="strict")
 
 
-def require_cook(household_id, user, db):
-    membership = require_household(household_id, user, db)
+def require_cook(household_id, user, db, *, action='pantry.write'):
+    membership = require_household(household_id, user, db, action=action)
     if membership.role != "cook":
         raise HTTPException(403, "Only the assigned cook can record pantry checks and external orders.")
+    return membership

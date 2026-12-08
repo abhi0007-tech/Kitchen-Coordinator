@@ -71,7 +71,7 @@ def pantry_rows(db, household_id):
 class Resolver:
     def __init__(self, db, household_id, user, anchor, context):
         self.db, self.household_id, self.user, self.anchor, self.context = db, household_id, user, anchor, context
-        self.member = require_household(household_id, user, db)
+        self.member = require_household(household_id, user, db, action='assistant.use')
         self.house = db.get(Household, household_id)
         self.diners = db.scalars(select(Diner).where(Diner.household_id == household_id).order_by(Diner.id)).all()
         self.recipes = recipe_collection(db)
@@ -135,7 +135,7 @@ class Resolver:
     def resolve(self, intent, *, include_menus=True):
         operations = {'meals': [], 'menus': [], 'pantry': [], 'coverage': [], 'receipts': [], 'notes': [], 'targets': []}
         for request in intent.meals:
-            require_household(self.household_id, self.user, self.db, edit=True)
+            require_household(self.household_id, self.user, self.db, action='meals.write')
             key = self.target(request.date_text, request.slot)
             meal = self.projected[key]
             if meal['completed_at']:
@@ -218,7 +218,7 @@ class Resolver:
 
         seen = set()
         for observation in intent.pantry:
-            require_cook(self.household_id, self.user, self.db)
+            require_cook(self.household_id, self.user, self.db, action='assistant.pantry')
             key = self.ingredient(observation.ingredient)
             if observation.kind in ('measured', 'empty'):
                 quantity = observation.quantity if observation.kind == 'measured' else Decimal(0)
@@ -302,11 +302,11 @@ def model_context(resolver):
 
 
 def check_permissions(db, household_id, user, proposal):
-    member = require_household(household_id, user, db)
+    member = require_household(household_id, user, db, action='assistant.use')
     if proposal.get('meals'):
-        require_household(household_id, user, db, edit=True)
+        require_household(household_id, user, db, action='meals.write')
     if proposal.get('pantry') or proposal.get('coverage') or proposal.get('receipts') or any(row['apply'] for row in proposal.get('menus', [])):
-        require_cook(household_id, user, db)
+        require_cook(household_id, user, db, action='assistant.pantry')
     return member
 
 

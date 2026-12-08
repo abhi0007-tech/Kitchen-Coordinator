@@ -28,7 +28,7 @@ router = APIRouter(prefix='/api/households/{household_id}/assistant', tags=['Kit
 
 @router.get('/config')
 def config(household_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_household(household_id, user, db)
+    require_household(household_id, user, db, action='assistant.use')
     from app.demo.integration import model_mode
     mode = model_mode(db, user.id)
     return {'mode': mode, 'available': mode == 'demo' or get_settings().provider_available}
@@ -36,7 +36,7 @@ def config(household_id: int, user: User = Depends(current_user), db: Session = 
 
 @router.get('/drafts')
 def list_drafts(household_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_household(household_id, user, db)
+    require_household(household_id, user, db, action='assistant.use')
     return [{'id': row.id, 'status': row.status, 'context': row.context, 'updated_at': row.updated_at}
             for row in db.scalars(select(AssistantDraft).where(AssistantDraft.household_id == household_id,
                 AssistantDraft.user_id == user.id, AssistantDraft.status.in_(['preview', 'clarifying']))
@@ -51,7 +51,7 @@ def read_draft(household_id: int, draft_id: str, user: User = Depends(current_us
 @router.post('/drafts', status_code=201)
 def message(household_id: int, data: MessageInput, now: datetime = Depends(current_time),
             user: User = Depends(current_user), db: Session = Depends(get_db), model=Depends(get_ai_model)):
-    require_household(household_id, user, db)
+    require_household(household_id, user, db, action='assistant.use')
     prior = db.scalar(select(AssistantDraft).where(AssistantDraft.household_id == household_id,
                       AssistantDraft.user_id == user.id, AssistantDraft.client_key == str(data.client_key)))
     if prior:
@@ -72,6 +72,7 @@ def message(household_id: int, data: MessageInput, now: datetime = Depends(curre
     except ModelUnavailable as error:
         raise HTTPException(503, str(error)) from None
     lock_household(db, household_id)
+    require_household(household_id, user, db, action='assistant.draft')
     # A concurrent retry can finish while this model call is in flight.
     prior = db.scalar(select(AssistantDraft).where(AssistantDraft.household_id == household_id,
                       AssistantDraft.user_id == user.id, AssistantDraft.client_key == str(data.client_key)))
@@ -104,6 +105,7 @@ def reply(household_id: int, draft_id: str, data: ReplyInput, now: datetime = De
     except ModelUnavailable as error:
         raise HTTPException(503, str(error)) from None
     lock_household(db, household_id)
+    require_household(household_id, user, db, action='assistant.draft')
     db.refresh(row)
     if row.version != old_version:
         prior = next((m for m in row.messages if m.get('key') == str(data.client_key)), None)
@@ -119,7 +121,7 @@ def reply(household_id: int, draft_id: str, data: ReplyInput, now: datetime = De
 @router.patch('/drafts/{draft_id}')
 def edit(household_id: int, draft_id: str, data: EditInput, now: datetime = Depends(current_time),
          user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_household(household_id, user, db)
+    require_household(household_id, user, db, action='assistant.use')
     lock_household(db, household_id)
     row = find_draft(db, household_id, user, draft_id)
     ensure_version(db, row, data.version)
@@ -132,7 +134,7 @@ def edit(household_id: int, draft_id: str, data: EditInput, now: datetime = Depe
 @router.post('/drafts/{draft_id}/discard')
 def discard(household_id: int, draft_id: str, data: ConfirmInput, now: datetime = Depends(current_time),
             user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_household(household_id, user, db)
+    require_household(household_id, user, db, action='assistant.draft')
     lock_household(db, household_id)
     row = find_draft(db, household_id, user, draft_id)
     if row.status == 'discarded':
@@ -146,7 +148,7 @@ def discard(household_id: int, draft_id: str, data: ConfirmInput, now: datetime 
 @router.post('/drafts/{draft_id}/confirm')
 def confirm(household_id: int, draft_id: str, data: ConfirmInput, now: datetime = Depends(current_time),
             user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_household(household_id, user, db)
+    require_household(household_id, user, db, action='assistant.draft')
     lock_household(db, household_id)
     row = find_draft(db, household_id, user, draft_id)
     check_permissions(db, household_id, user, row.proposal)

@@ -22,14 +22,14 @@ router = APIRouter(prefix="/api/households/{household_id}", tags=["Pantry and gr
 
 @router.get("/orders")
 def list_orders(household_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_household(household_id, user, db)
+    require_household(household_id, user, db, action='orders.read')
     return [order_view(row) for row in db.scalars(select(ExternalOrderLine).where(
         ExternalOrderLine.household_id == household_id).order_by(ExternalOrderLine.id))]
 
 
 @router.post("/orders", status_code=201)
 def record_order(household_id: int, data: OrderInput, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_cook(household_id, user, db)
+    require_cook(household_id, user, db, action='orders.write')
     db.scalar(select(Household).where(Household.id == household_id).with_for_update())
     values = order_values(data, db.get(Household, household_id))
     row = db.scalar(select(ExternalOrderLine).where(
@@ -45,7 +45,7 @@ def record_order(household_id: int, data: OrderInput, user: User = Depends(curre
 @router.put("/orders/{order_id}")
 def correct_order(household_id: int, order_id: int, data: OrderInput,
                   user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_cook(household_id, user, db)
+    require_cook(household_id, user, db, action='orders.write')
     db.scalar(select(Household).where(Household.id == household_id).with_for_update())
     row = db.scalar(select(ExternalOrderLine).where(
         ExternalOrderLine.household_id == household_id, ExternalOrderLine.id == order_id).with_for_update())
@@ -70,7 +70,7 @@ def correct_order(household_id: int, order_id: int, data: OrderInput,
 def combined_groceries(household_id: int, start: date | None = None, end: date | None = None,
                        now: datetime = Depends(current_time), user: User = Depends(current_user),
                        db: Session = Depends(get_db)):
-    require_household(household_id, user, db)
+    require_household(household_id, user, db, action='groceries.read')
     start, end = plan_window(db.get(Household, household_id), start, end, now)
     return grocery_plan(db, household_id, start, end)
 
@@ -80,7 +80,7 @@ def meal_ingredients(household_id: int, meal_date: date, slot: Slot,
                      start: date | None = None, end: date | None = None,
                      now: datetime = Depends(current_time), user: User = Depends(current_user),
                      db: Session = Depends(get_db)):
-    require_household(household_id, user, db)
+    require_household(household_id, user, db, action='groceries.read')
     start, end = plan_window(db.get(Household, household_id), start or meal_date, end, now)
     if not start <= meal_date <= end:
         raise HTTPException(422, "Include this meal in the shared planning window.")

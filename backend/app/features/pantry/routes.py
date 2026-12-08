@@ -20,7 +20,7 @@ router = APIRouter(prefix="/api/households/{household_id}", tags=["Pantry and gr
 
 @router.get("/pantry")
 def read_pantry(household_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_household(household_id, user, db)
+    require_household(household_id, user, db, action='pantry.read')
     return [pantry_view(row) for row in db.scalars(select(PantryBalance).where(
         PantryBalance.household_id == household_id).order_by(PantryBalance.ingredient_key, PantryBalance.unit))]
 

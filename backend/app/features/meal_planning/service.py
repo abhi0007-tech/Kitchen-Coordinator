@@ -97,7 +97,7 @@ def find_rule(db, household_id, rule_id):
 
 
 def write_meal(db, household_id, meal_date, slot, data, user):
-    require_household(household_id, user, db, edit=True)
+    require_household(household_id, user, db, action='meals.write')
     db.scalar(select(Household).where(Household.id == household_id).with_for_update())
     existing = db.scalar(select(MealEntry).where(MealEntry.household_id == household_id,
                          MealEntry.meal_date == meal_date, MealEntry.slot == slot))

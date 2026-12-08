@@ -14,9 +14,7 @@ from app.features.recipes.models import MealRecipe
 
 
 def write_menu(db, household_id, meal_date, slot, data, user):
-    membership = require_household(household_id, user, db)
-    if membership.role != "cook":
-        raise HTTPException(403, "Only the assigned cook can edit the menu.")
+    require_household(household_id, user, db, action='menus.write')
     db.scalar(select(Household).where(Household.id == household_id).with_for_update())
     # Preserve attendance/time when a default meal gets its first menu. Both
     # menu writers and Phase 2 attendance upserts lock the same meal row.

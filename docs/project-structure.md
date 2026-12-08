@@ -77,6 +77,7 @@ generated output, private environment files, and local tooling are omitted.
 │   │   │   ├── auth_schemas.py
 │   │   │   ├── clock.py
 │   │   │   ├── config.py
+│   │   │   ├── permissions.py
 │   │   │   ├── quantities.py
 │   │   │   └── schemas.py
 │   │   ├── db/
@@ -132,6 +133,7 @@ generated output, private environment files, and local tooling are omitted.
 │   ├── tests/
 │   │   ├── conftest.py
 │   │   ├── test_assistant.py
+│   │   ├── test_authorization.py
 │   │   ├── test_config.py
 │   │   ├── test_demo.py
 │   │   ├── test_groceries.py

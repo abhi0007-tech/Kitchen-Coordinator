@@ -71,6 +71,8 @@ a view of the same meal records used by the household calendar.
 
 See the [complete source tree and editing guide](docs/project-structure.md) for
 where to change dietary rules, the cook's daily screen, and LLM prompts.
+The [household permission table](docs/authorization.md) documents role boundaries,
+assignment revocation, nested record checks, and AI access.
 
 ## Try the demo
 

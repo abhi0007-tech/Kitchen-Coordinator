@@ -47,6 +47,8 @@ def find_meal(db, household_id, day=None, slot=None, meal_id=None):
 
 
 def meal_view(db, household_id, entry):
+    if entry.household_id != household_id:
+        raise HTTPException(404, 'Saved meal not found.')
     return next(m for m in calendar_view(db, household_id, entry.meal_date, entry.meal_date) if m['slot'] == entry.slot)
 
 
@@ -74,7 +76,7 @@ def party_state(db, household_id, entry):
     reviews = db.scalars(select(PartyReview).where(PartyReview.meal_id == entry.id).order_by(PartyReview.id.desc())).all()
     current = next((r for r in reviews if r.version == version), None)
     latest = reviews[0] if reviews else None
-    spent = db.scalar(select(func.coalesce(func.sum(Purchase.amount), 0)).where(Purchase.meal_id == entry.id, Purchase.committed_at.is_not(None)))
+    spent = db.scalar(select(func.coalesce(func.sum(Purchase.amount), 0)).where(Purchase.household_id == household_id, Purchase.meal_id == entry.id, Purchase.committed_at.is_not(None)))
     estimates = snapshot['shopping_estimates']
     total = sum((Decimal(e['estimated_cost']) for e in estimates if e['estimated_cost'] is not None), Decimal(0))
     def view(review):
@@ -92,9 +94,9 @@ def party_state(db, household_id, entry):
 
 def write_party_plan(db, household_id, meal_date, slot, data, user, *, owner_budget=False):
     if owner_budget:
-        require_household(household_id, user, db, edit=True)
+        require_household(household_id, user, db, action='party.budget')
     else:
-        require_cook(household_id, user, db)
+        require_cook(household_id, user, db, action='party.plan')
     lock_household(db, household_id)
     entry = find_meal(db, household_id, meal_date, slot)
     if entry.completed_at or not entry.is_party or entry.skipped:
@@ -166,13 +168,15 @@ def purchase_reasons(db, household, row, now):
 
 
 def purchase_view(db, household, row, now):
+    if row.household_id != household.id:
+        raise HTTPException(404, 'Purchase not found.')
     reasons, blockers = purchase_reasons(db, household, row, now) if not row.committed_at else ([], [])
     return {'id': row.id, 'version': digest(row.payload), 'payload': row.payload, 'amount': money(row.amount), 'currency': 'INR',
             'proposed_amount': money(row.amount), 'approved_amount': money(row.amount) if row.approved_at else None,
             'actual_cost': money(row.amount) if row.committed_at else None,
             'status': row.status, 'approved_at': row.approved_at, 'committed_at': row.committed_at,
             'approval_required': reasons if row.approved_at is None else [], 'blocking_reasons': blockers,
-            'lines': [order_view(line) for line in db.scalars(select(ExternalOrderLine).where(ExternalOrderLine.purchase_id == row.id).order_by(ExternalOrderLine.id))]}
+            'lines': [order_view(line) for line in db.scalars(select(ExternalOrderLine).where(ExternalOrderLine.household_id == household.id, ExternalOrderLine.purchase_id == row.id).order_by(ExternalOrderLine.id))]}
 
 
 def find_purchase(db, household_id, purchase_id):
@@ -183,7 +187,7 @@ def find_purchase(db, household_id, purchase_id):
 
 
 def write_receipt(db, household_id, order_id, data, user, now):
-    require_household(household_id, user, db)
+    require_household(household_id, user, db, action='receipts.write')
     house = lock_household(db, household_id)
     row = db.scalar(select(ExternalOrderLine).where(ExternalOrderLine.id == order_id, ExternalOrderLine.household_id == household_id))
     if row is None:

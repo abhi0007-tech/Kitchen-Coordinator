@@ -18,7 +18,7 @@ from app.integrations.llm import ModelUnavailable
 
 
 def find_draft(db, household_id, user, draft_id):
-    require_household(household_id, user, db)
+    require_household(household_id, user, db, action='assistant.use')
     row = db.scalar(select(AssistantDraft).where(AssistantDraft.id == draft_id,
                     AssistantDraft.household_id == household_id, AssistantDraft.user_id == user.id))
     if row is None:
@@ -51,6 +51,7 @@ def stamp(row, intent, proposal, preview, base_token, now, status):
 
 
 def prepare(db, row, user, intent, steps, now, question=None, *, stale=False):
+    require_household(row.household_id, user, db, action='assistant.draft')
     if question:
         stamp(row, intent, {}, {'question': question, 'steps': steps}, '', now, 'clarifying')
         return
@@ -81,7 +82,14 @@ def generate(db, row, user, messages, model):
         resolver = Resolver(db, row.household_id, user, row.anchor_date, row.context)
         return resolver.resolve(intent, include_menus=False)[1]
     try:
-        result = run_workflow(model, context, messages, row.intent, planning)
+        class AuthorizedModel:
+            def complete(self, schema, instructions, payload):
+                # A workflow can make several calls; recheck before each one.
+                require_household(row.household_id, user, db, action='assistant.use')
+                return model.complete(schema, instructions, payload)
+
+        result = run_workflow(AuthorizedModel(), context, messages, row.intent, planning)
+        require_household(row.household_id, user, db, action='assistant.use')
         intent = AssistantIntent.model_validate(result['intent'])
         # Do not trust an extraction that silently treats '8 people' as guests.
         text = messages[-1]['content'].lower()

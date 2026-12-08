@@ -20,7 +20,7 @@ router = APIRouter(prefix="/api/households/{household_id}", tags=["Household pla
 
 @router.get("/recipes")
 def list_recipes(household_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_household(household_id, user, db)
+    require_household(household_id, user, db, action='recipes.read')
     return recipe_collection(db)
 
 

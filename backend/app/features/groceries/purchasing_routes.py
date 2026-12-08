@@ -55,7 +55,7 @@ router = APIRouter(prefix='/api/households/{household_id}', tags=['Purchases and
 
 @router.get('/meals/{meal_date}/{slot}/party')
 def read_party(household_id: int, meal_date: date, slot: Slot, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_household(household_id, user, db)
+    require_household(household_id, user, db, action='party.read')
     entry = find_meal(db, household_id, meal_date, slot)
     state = party_state(db, household_id, entry)
     start = meal_date - timedelta(days=1) if meal_date > date.min else meal_date
@@ -73,7 +73,7 @@ def edit_party(household_id: int, meal_date: date, slot: Slot, data: PartyInput,
 
 @router.post('/meals/{meal_date}/{slot}/party/submit')
 def submit_party(household_id: int, meal_date: date, slot: Slot, now: datetime = Depends(current_time), user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_cook(household_id, user, db)
+    require_cook(household_id, user, db, action='party.submit')
     lock_household(db, household_id)
     entry = find_meal(db, household_id, meal_date, slot)
     meal = meal_view(db, household_id, entry)
@@ -92,7 +92,7 @@ def submit_party(household_id: int, meal_date: date, slot: Slot, now: datetime =
 
 @router.post('/meals/{meal_date}/{slot}/party/review')
 def review_party(household_id: int, meal_date: date, slot: Slot, data: ReviewInput, now: datetime = Depends(current_time), user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_household(household_id, user, db, edit=True)
+    require_household(household_id, user, db, action='party.approve')
     lock_household(db, household_id)
     entry = find_meal(db, household_id, meal_date, slot)
     if entry.completed_at:
@@ -123,7 +123,7 @@ def review_party(household_id: int, meal_date: date, slot: Slot, data: ReviewInp
 
 @router.get('/spending')
 def spending(household_id: int, now: datetime = Depends(current_time), user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_household(household_id, user, db)
+    require_household(household_id, user, db, action='spending.read')
     house = db.get(Household, household_id)
     start, end = week_bounds(house, now)
     return {'currency': 'INR', 'per_order_limit': money(house.per_order_limit), 'weekly_limit': money(house.weekly_limit),
@@ -133,7 +133,7 @@ def spending(household_id: int, now: datetime = Depends(current_time), user: Use
 
 @router.put('/spending')
 def save_limits(household_id: int, data: LimitsInput, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_household(household_id, user, db, edit=True)
+    require_household(household_id, user, db, action='spending.write')
     house = lock_household(db, household_id)
     house.per_order_limit, house.weekly_limit = data.per_order_limit, data.weekly_limit
     db.commit()
@@ -142,14 +142,14 @@ def save_limits(household_id: int, data: LimitsInput, user: User = Depends(curre
 
 @router.get('/purchases')
 def list_purchases(household_id: int, now: datetime = Depends(current_time), user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_household(household_id, user, db)
+    require_household(household_id, user, db, action='purchases.read')
     house = db.get(Household, household_id)
     return [purchase_view(db, house, row, now) for row in db.scalars(select(Purchase).where(Purchase.household_id == household_id).order_by(Purchase.id.desc()))]
 
 
 @router.post('/purchases', status_code=201)
 def propose_purchase(household_id: int, data: PurchaseInput, now: datetime = Depends(current_time), user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_cook(household_id, user, db)
+    require_cook(household_id, user, db, action='purchases.write')
     house = lock_household(db, household_id)
     payload = data.model_dump(mode='json')
     existing = db.scalar(select(Purchase).where(Purchase.household_id == household_id, Purchase.client_key == str(data.client_key)))
@@ -177,7 +177,7 @@ def propose_purchase(household_id: int, data: PurchaseInput, now: datetime = Dep
 
 @router.post('/purchases/{purchase_id}/approve')
 def approve_purchase(household_id: int, purchase_id: int, data: PurchaseApproval, now: datetime = Depends(current_time), user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_household(household_id, user, db, edit=True)
+    require_household(household_id, user, db, action='purchases.approve')
     house = lock_household(db, household_id)
     row = find_purchase(db, household_id, purchase_id)
     if digest(row.payload) != data.version:
@@ -195,7 +195,7 @@ def approve_purchase(household_id: int, purchase_id: int, data: PurchaseApproval
 
 @router.post('/purchases/{purchase_id}/record')
 def record_purchase(household_id: int, purchase_id: int, now: datetime = Depends(current_time), user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_cook(household_id, user, db)
+    require_cook(household_id, user, db, action='purchases.record')
     house = lock_household(db, household_id)
     row = find_purchase(db, household_id, purchase_id)
     if row.committed_at:
@@ -226,23 +226,23 @@ def receive(household_id: int, order_id: int, data: ReceiptInput, now: datetime 
 
 @router.get('/meals/{meal_date}/{slot}/completion')
 def completion_preview(household_id: int, meal_date: date, slot: Slot, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_household(household_id, user, db)
+    require_household(household_id, user, db, action='meals.read')
     entry = find_meal(db, household_id, meal_date, slot)
     meal = meal_view(db, household_id, entry)
-    saved = db.get(MealCompletion, entry.id)
+    saved = db.scalar(select(MealCompletion).where(MealCompletion.meal_id == entry.id, MealCompletion.household_id == household_id))
     return {'version': digest(meal_snapshot(meal)), 'usage': saved.usage if saved else usage_for(meal), 'completed_at': entry.completed_at}
 
 
 @router.post('/meals/{meal_date}/{slot}/complete')
 def complete_meal(household_id: int, meal_date: date, slot: Slot, data: CompletionInput, now: datetime = Depends(current_time), user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_cook(household_id, user, db)
+    require_cook(household_id, user, db, action='meals.complete')
     lock_household(db, household_id)
     entry = find_meal(db, household_id, meal_date, slot)
     payload = data.model_dump(mode='json')
     prior = db.scalar(select(MealCompletion).where(MealCompletion.household_id == household_id, MealCompletion.client_key == str(data.client_key)))
     if prior and (prior.meal_id != entry.id or prior.payload != payload):
         raise HTTPException(409, 'This completion action key already belongs to another action.')
-    saved = db.get(MealCompletion, entry.id)
+    saved = db.scalar(select(MealCompletion).where(MealCompletion.meal_id == entry.id, MealCompletion.household_id == household_id))
     if saved:
         return {'completed_at': saved.completed_at, 'usage': saved.usage}
     meal = meal_view(db, household_id, entry)
