@@ -1,6 +1,7 @@
 """Real PostgreSQL authorization with two households and overlapping cook assignments."""
 from copy import deepcopy
 from datetime import datetime, timezone
+import re
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -137,17 +138,23 @@ def all_household_requests():
 
 
 def assert_denied_everywhere(client, household):
+    # Current FastAPI can keep included routers behind lazy wrapper objects.
+    # Use the public API contract so the coverage set cannot be vacuously empty.
+    methods = {'get', 'post', 'put', 'patch', 'delete'}
+    routes = [(method.upper(), path) for path, operations in app.openapi()['paths'].items()
+              if path.startswith('/api/households/') for method in operations if method in methods]
+    assert routes
     covered = set()
     for method, suffix, body in all_household_requests():
         url = base(household) + suffix
         response = client.request(method, url, **({'json': body} if body is not None else {}))
         assert response.status_code == 404, (method, suffix, response.text)
         assert response.headers.get('X-Household-Access') == 'unavailable', (method, suffix)
-        for route in app.routes:
-            if hasattr(route, 'methods') and method in route.methods and route.path_regex.fullmatch(url.split('?')[0]):
-                covered.add((method, route.path))
-    expected = {(method, route.path) for route in app.routes if hasattr(route, 'methods')
-                and route.path.startswith('/api/households/') for method in route.methods}
+        for route_method, path in routes:
+            pattern = re.sub(r'\\\{[^}]+\\\}', '[^/]+', re.escape(path))
+            if method == route_method and re.fullmatch(pattern, url.split('?')[0]):
+                covered.add((method, path))
+    expected = set(routes)
     assert covered == expected, f'Untested household routes: {expected - covered}'
 
 
