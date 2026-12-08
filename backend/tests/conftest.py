@@ -21,8 +21,27 @@ from app.main import app
 from app.seed import DEMO_PASSWORD, seed_demo
 
 
+def pytest_addoption(parser):
+    parser.addoption('--live-model-evals', action='store_true', default=False,
+                     help='Allow marked quality examples to call the paid model provider.')
+
+
+def pytest_collection_modifyitems(config, items):
+    if not config.getoption('--live-model-evals'):
+        disabled = pytest.mark.skip(reason='Paid model evaluation requires --live-model-evals')
+        for item in items:
+            if item.get_closest_marker('live_model'):
+                item.add_marker(disabled)
+
+
+def live_evaluation(request):
+    return bool(request.node.get_closest_marker('live_model') and request.config.getoption('--live-model-evals'))
+
+
 @pytest.fixture(autouse=True)
-def no_paid_provider_key(monkeypatch):
+def no_paid_provider_key(request, monkeypatch):
+    if live_evaluation(request):
+        return
     # Provider adapter tests supply a dummy key and fake HTTP client explicitly.
     monkeypatch.delenv('LLM_API_KEY', raising=False)
     monkeypatch.delenv('OPENAI_API_KEY', raising=False)
@@ -34,7 +53,9 @@ def no_paid_provider_key(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def offline_http(monkeypatch):
+def offline_http(request, monkeypatch):
+    if live_evaluation(request):
+        return
     # MockTransport and TestClient remain usable. Accidentally constructing a
     # real provider client must fail before DNS, network traffic or paid work.
     original = httpx.HTTPTransport.handle_request

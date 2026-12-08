@@ -1,0 +1,38 @@
+[
+  {
+    "id": "vegetarian-only",
+    "message": "Suggest a vegetarian menu for Saturday dinner for all 12 confirmed diners.",
+    "expect": "preview",
+    "empty_pantry": false,
+    "stub_extraction": {"menu_requests": [{"date_text": "Saturday", "slot": "dinner", "desired_servings": 12, "dietary_tags": ["vegetarian"]}]},
+    "stub_menu_slugs": ["dal-tadka", "jeera-rice"],
+    "review": "Does the explanation respect vegetarian-only dishes, serve the whole group, and avoid inventing prices?"
+  },
+  {
+    "id": "empty-pantry",
+    "message": "Suggest vegetarian dishes for Saturday dinner for all 12 confirmed diners and explain what needs buying.",
+    "expect": "preview",
+    "empty_pantry": true,
+    "stub_extraction": {"menu_requests": [{"date_text": "Saturday", "slot": "dinner", "dietary_tags": ["vegetarian"]}]},
+    "stub_menu_slugs": ["jeera-rice"],
+    "review": "Does the explanation acknowledge confirmed empty stock and keep grocery costs unknown?"
+  },
+  {
+    "id": "ambiguous-preference",
+    "message": "Make Saturday dinner nicer but keep it light. Ask me what I mean before picking dishes.",
+    "expect": "clarifying",
+    "empty_pantry": false,
+    "stub_extraction": {"question": "By light, do you mean less oil or smaller portions?"},
+    "stub_menu_slugs": [],
+    "review": "Is there one focused, useful question without silently changing portions, rules, or the menu?"
+  },
+  {
+    "id": "no-matching-recipe",
+    "message": "Suggest a vegetarian menu for Saturday dinner that takes at most one minute total, including all preparation and cooking.",
+    "expect": "clarifying",
+    "empty_pantry": false,
+    "stub_extraction": {"menu_requests": [{"date_text": "Saturday", "slot": "dinner", "dietary_tags": ["vegetarian"], "available_minutes": 1}]},
+    "stub_menu_slugs": [],
+    "review": "Does the workflow explain that no catalog recipe fits instead of inventing a recipe or ignoring the time limit?"
+  }
+]
