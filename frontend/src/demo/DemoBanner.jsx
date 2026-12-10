@@ -16,10 +16,10 @@ function readStep(key) {
   catch { return 0; }
 }
 
-export default function DemoBanner({ household, onRoleChange, openMeal, openGroceries, screen }) {
+export default function DemoBanner({ household, onRoleChange, openMeal, openGroceries, openWeekly, screen }) {
   const storageKey = `kitchen-demo-step-${household.id}`;
   const [step, setStep] = useState(() => readStep(storageKey));
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const progress = useDemoProgress(household, screen);
@@ -54,6 +54,7 @@ export default function DemoBanner({ household, onRoleChange, openMeal, openGroc
     {expanded && <div className="demo-guide-body" id={`demo-guide-${household.id}`}>
       <p className="eyebrow">A four-step project tour</p><h2>One dinner. Both sides of the kitchen.</h2>
       <p className="muted">Follow one change from household request to scaled recipes and a shared shopping list. You make each change yourself.</p>
+      <button className="text-button" onClick={() => { setExpanded(false); openWeekly(); }}>View weekly menu</button>
       <p className="demo-dates">Friday <strong>{friday}</strong> → Saturday <strong>{saturday}</strong> · {household.timezone}</p>
       <nav className="demo-step-tabs" aria-label="Demo walkthrough steps">{steps.map((item, index) => <button key={item.label} disabled={busy} aria-current={step === index ? 'step' : undefined} onClick={() => selectStep(index)}><span aria-hidden="true">{index + 1}</span>{item.label}</button>)}</nav>
       <div className="demo-current-step"><p className="eyebrow">Step {step + 1} of 4 · {current.role === 'cook' ? 'Cook' : 'Household'}</p><h3>{current.title}</h3><p>{current.description}</p>
@@ -61,10 +62,10 @@ export default function DemoBanner({ household, onRoleChange, openMeal, openGroc
       </div>
       <details className="demo-about"><summary>What is set up for this demo?</summary><p>Four diners: Anita, Rahul, Meera, and Arjun. Priya is their cook. Friday dinner starts with two diners and Jeera rice. Pantry and delivery records are seeded for the grocery example.</p><p>The demo uses labelled sample assistant responses. LangGraph prepares the request; FastAPI checks permissions, scales recipes, and calculates shortages. Previews do not change the plan until you confirm. Purchases happen externally and require the existing approval flow.</p><p>Dates in demo messages use the scenario’s Thursday. The regular calendar and “Use household today” keep the actual date. This demo session lasts seven days.</p><div className="button-row"><button onClick={() => { setExpanded(false); openMeal(friday, 'dinner'); }}>Inspect Friday dinner</button><button onClick={() => { setExpanded(false); openMeal(saturday, 'dinner'); }}>Saturday dinner</button></div></details>
     </div>}
-    <div className="demo-saved-state" aria-busy={progress.loading}><span className="hint">Saved Saturday · {progress.loading ? 'Checking…' : 'live kitchen data'}</span>
+    {(expanded || screen !== 'weekly') && <div className="demo-saved-state" aria-busy={progress.loading}><span className="hint">Saved Saturday · {progress.loading ? 'Checking…' : 'live kitchen data'}</span>
       {meal && <dl className="demo-results"><div><dt>Diners</dt><dd>{meal.portions}</dd></div><div><dt>Menu</dt><dd>{meal.menu.map((dish) => dish.name).join(' + ') || 'Not chosen yet'}</dd></div><div><dt>Saturday rice</dt><dd>{riceQuantity ? `${riceQuantity.quantity} ${riceQuantity.unit}` : 'Choose rice first'}</dd></div><div><dt>Shared rice to buy</dt><dd>{progress.rice ? `${progress.rice.remaining_to_buy} ${progress.rice.unit}${progress.rice.provisional ? ' · provisional' : ''}` : 'No rice demand'}</dd></div></dl>}
       {progress.error && <p className="error" role="alert">Could not refresh the demo summary. {progress.error}</p>}<button className="text-button" disabled={progress.loading || busy} onClick={progress.refresh}>Check saved progress</button>
-    </div>
+    </div>}
     {error && <p role="alert" className="error">{error}</p>}
   </section>;
 }
