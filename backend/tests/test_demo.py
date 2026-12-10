@@ -232,3 +232,26 @@ def test_demo_dates_do_not_replace_real_schedule_clock(kitchen):
     assert normal['today'] == kitchen.saturday and normal['is_preview'] is False
     preview = ok(kitchen.get(kitchen.base + '/schedule', params={'start_date': kitchen.friday}))
     assert preview['is_preview'] is True and preview['days'][0]['date'] == kitchen.friday
+
+
+@pytest.mark.parametrize('offset', [0, 1], ids=['thursday', 'friday'])
+def test_new_demo_today_has_real_menus_without_changing_friday_rice(database, offset):
+    now = NOW + timedelta(days=offset)
+    app.dependency_overrides[current_time] = lambda: now
+    with TestClient(app) as client:
+        home = ok(client.post('/api/demo/start', json={}))['households'][0]
+        base = f'/api/households/{home["id"]}'
+        schedule = ok(client.get(base + '/schedule'))
+        meals = schedule['days'][0]['meals']
+        assert [meal['slot'] for meal in meals] == ['breakfast', 'lunch', 'dinner']
+        assert all(meal['menu'] and meal['serving_time'] for meal in meals)
+        assert [meal['serving_time'] for meal in meals] == ['08:00:00', '13:00:00', '19:00:00']
+        saved = ok(client.get(base + '/meals', params={'start': schedule['today'], 'end': schedule['today']}))
+        role(client, 'cook')
+        assert ok(client.get(base + '/meals', params={'start': schedule['today'], 'end': schedule['today']})) == saved
+        plan = ok(client.get(base + '/groceries', params={'start': home['demo']['friday'], 'end': home['demo']['saturday']}))
+        rice = next(item for item in plan['items'] if item['ingredient_key'] == 'uncooked rice')
+        assert rice['total_needed'] == '150' and rice['pantry']['quantity'] == '500'
+        assert len(rice['allocations']) == 1 and rice['allocations'][0]['meal_date'] == home['demo']['friday']
+        ok(client.post('/api/demo/start', json={}))
+        assert ok(client.get(base + '/meals', params={'start': schedule['today'], 'end': schedule['today']})) == saved

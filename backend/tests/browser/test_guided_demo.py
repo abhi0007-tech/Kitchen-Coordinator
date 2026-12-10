@@ -18,11 +18,12 @@ def test_weekly_demo_examples_are_visible_without_creating_meal_demand(browser_a
     page.goto(browser_app['url'])
     page.get_by_role('button', name='Try demo', exact=True).click()
     expect(page.locator('.day-plan')).to_be_visible()
+    expect(page.get_by_role('article', name='Breakfast plan', exact=True)).to_contain_text('Besan chilla')
     page.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Weekly plan', exact=True).click()
     expect(page.get_by_role('heading', name='What’s cooking this week?')).to_be_visible()
     expect(page.get_by_role('heading', name='One dinner. Both sides of the kitchen.')).not_to_be_visible()
     expect(page.locator('.sample-meal')).not_to_have_count(0)
-    expect(page.get_by_text('1 of 21 menus saved', exact=True)).to_be_visible()
+    expect(page.get_by_text('4 of 21 menus saved', exact=True)).to_be_visible()
     identity = page.context.request.get(browser_app['url'] + '/api/auth/me').json()
     home = identity['households'][0]
     meal_url = f'{browser_app["url"]}/api/households/{home["id"]}/meals/{home["demo"]["saturday"]}/dinner'
@@ -32,18 +33,18 @@ def test_weekly_demo_examples_are_visible_without_creating_meal_demand(browser_a
     page.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Weekly plan', exact=True).click()
     page.get_by_role('button', name='Suggest sample week', exact=True).click()
     expect(page.get_by_role('button', name='Confirm weekly menu', exact=True)).to_be_visible()
-    expect(page.get_by_text('Review your week · 20 proposed menus', exact=True)).to_be_visible()
+    expect(page.get_by_text('Review your week · 17 proposed menus', exact=True)).to_be_visible()
     assert page.context.request.get(meal_url).json()['menu'] == []
     page.get_by_role('button', name='Discard draft', exact=True).click()
     expect(page.get_by_text('Draft discarded. Saved meals are unchanged.', exact=True)).to_be_visible()
-    expect(page.get_by_text('1 of 21 menus saved', exact=True)).to_be_visible()
+    expect(page.get_by_text('4 of 21 menus saved', exact=True)).to_be_visible()
     assert page.context.request.get(meal_url).json()['menu'] == []
     page.reload()
     expect(page.locator('.day-plan')).to_be_visible()
     page.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Weekly plan', exact=True).click()
     expect(page.get_by_role('heading', name='What’s cooking this week?')).to_be_visible()
     expect(page.get_by_role('button', name='Cook', exact=True)).to_have_attribute('aria-pressed', 'true')
-    expect(page.get_by_text('1 of 21 menus saved', exact=True)).to_be_visible()
+    expect(page.get_by_text('4 of 21 menus saved', exact=True)).to_be_visible()
     expect(page.locator('.weekly-grid .week-day')).to_have_count(7)
     for width in (320, 390, 820, 1280):
         page.set_viewport_size({'width': width, 'height': 900})

@@ -37,6 +37,18 @@ def seed_session(db, now):
     catalog = {r['slug']: r['id'] for r in recipe_collection(db)}
     write_menu(db, house.id, friday, 'dinner', MenuInput(recipe_ids=[catalog['jeera-rice']]), cook)
     write_meal(db, house.id, saturday, 'dinner', MealInput(), owner)
+    # Real, editable first-screen meals in this new demo household only. None
+    # uses rice, so earlier demand cannot change the Friday/Saturday rice tour.
+    # When today is Friday, preserve its existing two-diner rice dinner.
+    for slot, hour, dishes in [
+        ('breakfast', 8, ['besan-chilla']),
+        ('lunch', 13, ['chana-masala', 'whole-wheat-roti']),
+        ('dinner', 19, ['palak-paneer', 'whole-wheat-roti']),
+    ]:
+        if today == friday and slot == 'dinner':
+            continue
+        write_meal(db, house.id, today, slot, MealInput(serving_time=time(hour)), owner)
+        write_menu(db, house.id, today, slot, MenuInput(recipe_ids=[catalog[slug] for slug in dishes]), cook)
     common = dict(household_id=house.id, schedule='always', weekdays=[], meal_slots=['breakfast', 'lunch', 'dinner'])
     db.add_all([
         FoodRule(**common, description='Use organic vegetables', category='grocery', strictness='required'),
