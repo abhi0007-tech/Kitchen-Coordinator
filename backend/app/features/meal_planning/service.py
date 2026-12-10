@@ -10,8 +10,9 @@ from app.core.auth import require_household
 from app.core.revisions import check_revision, meal_revision
 from app.features.households.models import Diner, Household
 from app.features.meal_planning.models import FoodRule, MealAbsence, MealEntry
+from app.features.meal_planning.defaults import serving_time
 from app.features.recipes.catalog import recipe_collection
-from app.features.recipes.menu import enrich_menu, schedule_one_cook
+from app.features.recipes.menu import enrich_menu, schedule_one_cook, menu_conflicts
 from app.features.recipes.models import MealRecipe
 
 
@@ -81,7 +82,8 @@ def calendar_view(db, household_id, start, end, *, include_earlier=False, lock_r
                 "meal_date": day, "slot": slot, "usual_diners": usual,
                 "absent_diner_ids": absent, "guest_count": guests, "skipped": skipped,
                 "is_party": entry.is_party if entry else False,
-                "serving_time": entry.serving_time if entry else None,
+                "serving_time": serving_time(slot, entry.serving_time if entry else None),
+                "requested_dishes": [recipes[id] for id in (entry.requested_recipe_ids if entry else []) if id in recipes],
                 "dietary_rule": entry.dietary_rule if entry else "",
                 "dietary_tags": entry.dietary_tags if entry else [],
                 "completed_at": entry.completed_at if entry else None,
@@ -112,6 +114,7 @@ def write_meal(db, household_id, meal_date, slot, data, user):
         raise HTTPException(409, "A completed meal cannot be edited.")
     current = next(meal for meal in calendar_view(db, household_id, meal_date, meal_date) if meal['slot'] == slot)
     values = data.model_dump(exclude={'absent_diner_ids', 'expected_version'})
+    values['serving_time'] = serving_time(slot, values['serving_time'] or current['serving_time'])
     unchanged = all(current[key] == value for key, value in values.items()) and current['absent_diner_ids'] == data.absent_diner_ids
     check_revision(data.expected_version, current, unchanged=unchanged, label='Meal')
     diners = db.scalars(select(Diner).where(Diner.household_id == household_id)).all()
@@ -127,3 +130,23 @@ def write_meal(db, household_id, meal_date, slot, data, user):
     ).returning(MealEntry.id))
     db.execute(delete(MealAbsence).where(MealAbsence.meal_id == meal_id, MealAbsence.household_id == household_id))
     db.add_all(MealAbsence(meal_id=meal_id, diner_id=diner_id, household_id=household_id) for diner_id in data.absent_diner_ids)
+
+
+def write_dish_request(db, household_id, meal_date, slot, data, user):
+    # A request is household intent, not permission to save the cook's menu.
+    require_household(household_id, user, db, action='meals.write')
+    db.scalar(select(Household).where(Household.id == household_id).with_for_update())
+    meal = next(m for m in calendar_view(db, household_id, meal_date, meal_date) if m['slot'] == slot)
+    if meal['completed_at'] or meal['skipped'] or not meal['portions']:
+        raise HTTPException(409, 'Reopen this meal before requesting dishes.')
+    check_revision(data.expected_version, meal, unchanged=data.recipe_ids == [r['id'] for r in meal['requested_dishes']], label='Meal')
+    recipes = {r['id']: r for r in recipe_collection(db)}
+    if not set(data.recipe_ids).issubset(recipes):
+        raise HTTPException(422, 'One or more selected dishes could not be found.')
+    selected = [recipes[id] for id in data.recipe_ids]
+    conflicts = menu_conflicts(meal, selected)
+    if conflicts:
+        raise HTTPException(422, ' '.join(c['message'] for c in conflicts))
+    values = {'requested_recipe_ids': data.recipe_ids}
+    db.execute(insert(MealEntry).values(household_id=household_id, meal_date=meal_date, slot=slot, **values)
+               .on_conflict_do_update(constraint='uq_meal_household_date_slot', set_=values))

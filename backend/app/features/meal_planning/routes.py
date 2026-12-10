@@ -13,11 +13,19 @@ from app.core.schemas import Slot
 from app.db.session import get_db
 from app.features.households.models import Household, User
 from app.features.meal_planning.models import FoodRule
-from app.features.meal_planning.schemas import MealInput, RuleInput
-from app.features.meal_planning.service import calendar_view, find_rule, rule_view, write_meal
+from app.features.meal_planning.schemas import MealInput, RuleInput, DishRequestInput
+from app.features.meal_planning.service import calendar_view, find_rule, rule_view, write_meal, write_dish_request
 
 
 router = APIRouter(prefix="/api/households/{household_id}", tags=["Household planning"])
+
+
+@router.put('/meals/{meal_date}/{slot}/dish-request')
+def save_dish_request(household_id: int, meal_date: date, slot: Slot, data: DishRequestInput,
+                      user: User = Depends(current_user), db: Session = Depends(get_db)):
+    write_dish_request(db, household_id, meal_date, slot, data, user)
+    db.commit()
+    return next(m for m in calendar_view(db, household_id, meal_date, meal_date) if m['slot'] == slot)
 
 
 @router.get("/rules")

@@ -117,6 +117,7 @@ def all_household_requests():
         ('GET', f'/meals?start={DAY}&end={DAY}', None), ('GET', f'/meals/{DAY}/dinner', None),
         ('PUT', f'/meals/{DAY}/dinner', {}), ('GET', '/schedule', None), ('GET', '/recipes', None),
         ('PUT', f'/meals/{DAY}/dinner/menu', {'recipe_ids': []}),
+        ('PUT', f'/meals/{DAY}/dinner/dish-request', {'recipe_ids': [], 'expected_version': 'a' * 64}),
         ('GET', '/pantry', None), ('PUT', '/pantry', {'ingredient': 'rice', 'unit': 'g', 'state': 'confirmed', 'quantity': '500'}),
         ('GET', '/orders', None), ('POST', '/orders', order), ('PUT', '/orders/1', order),
         ('GET', '/groceries', None), ('GET', f'/meals/{DAY}/dinner/ingredients', None),

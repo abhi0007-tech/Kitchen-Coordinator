@@ -192,6 +192,7 @@ class Resolver:
                              'serving_time': meal['serving_time'], 'is_party': meal['is_party'],
                              'dietary_rule': meal['dietary_rule'], 'rules': meal['applicable_rules'],
                              'existing_menu': [r['name'] for r in meal['menu']], 'previous_conflicts': meal['menu_conflicts'],
+                             'requested_dishes': [{'id': r['id'], 'name': r['name']} for r in meal['requested_dishes']],
                              'available_minutes': request.available_minutes, 'unavailable_ingredients': sorted(exclude),
                              'candidates': candidates})
 

@@ -55,9 +55,19 @@ class MealInput(InputModel):
         return sorted(set(ids))
 
     @model_validator(mode="after")
-    def party_needs_time(self):
-        if self.is_party and not self.skipped and self.serving_time is None:
-            raise ValueError("Choose a serving time for the party.")
+    def local_time_only(self):
         if self.serving_time and self.serving_time.tzinfo is not None:
             raise ValueError("Use a local household serving time without a timezone.")
         return self
+
+
+class DishRequestInput(InputModel):
+    expected_version: str = Field(pattern=r'^[a-f0-9]{64}$')
+    recipe_ids: list[Annotated[StrictInt, Field(gt=0)]] = Field(max_length=3)
+
+    @field_validator('recipe_ids')
+    @classmethod
+    def unique_recipes(cls, ids):
+        if len(ids) != len(set(ids)):
+            raise ValueError('Choose each dish once.')
+        return ids

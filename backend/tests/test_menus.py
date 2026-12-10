@@ -164,7 +164,7 @@ def test_missing_menu_time_skip_and_zero_diners(clients):
     assert read(cook)["schedule_status"] == "choose_dishes"
     recipe_id = collection(cook)["dal-tadka"]["id"]
     assert plan(cook, [recipe_id]).status_code == 200
-    assert read(cook)["schedule_status"] == "time_needed" and read(cook)["cooking_tasks"] == []
+    assert read(cook)['serving_time'] == '19:00:00' and read(cook)['cooking_tasks']
     party(home, skipped=True)
     for client in (home, cook):
         meal = read(client)

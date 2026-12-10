@@ -167,7 +167,7 @@ def test_invalid_food_rules_are_rejected(clients, invalid):
 
 def test_invalid_party_slot_and_date_range(clients):
     home = clients["household"]
-    assert home.put(path(home), json={"is_party": True}).status_code == 422
+    assert home.put(path(home), json={"is_party": True}).json()['serving_time'] == '19:00:00'
     assert home.put(path(home), json={"serving_time": "not-a-time"}).status_code == 422
     assert home.put(path(home, slot="snack"), json={}).status_code == 422
     assert home.get(f"/api/households/{home.household_id}/meals?start={SATURDAY}&end={FRIDAY}").status_code == 422

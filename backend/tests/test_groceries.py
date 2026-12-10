@@ -168,7 +168,7 @@ def test_incoming_allocates_once_by_deadline_and_cancelled_unknown_eta_do_not_co
     assert next(row for row in plan['orders'] if row['id'] == unknown['id'])['timing_status'] == 'eta_unknown'
 
 
-def test_deadline_uses_dish_start_time_and_missing_times_do_not_confirm_delivery(demo):
+def test_deadline_uses_dish_start_time_and_omitted_time_preserves_saved_deadline(demo):
     home, cook, _ = demo
     pantry(cook)
     incoming = order(cook, order_data(expected_arrival="2026-12-05T18:35"))
@@ -178,9 +178,10 @@ def test_deadline_uses_dish_start_time_and_missing_times_do_not_confirm_delivery
     assert home.put(meal_path(home), json={"guest_count": 8}).status_code == 200
     plan = groceries(cook, focus=True)
     rice = item(plan, "uncooked rice")
-    assert rice["missing_time"] and rice["provisional"] and rice["orders_covered"] == "0"
-    assert not rice["allocations"][0]["delivery_coverage_confirmed"]
-    assert plan["orders"][0]["timing_status"] == "deadline_missing"
+    assert not rice['missing_time'] and rice['orders_covered'] == '0'
+    assert home.get(meal_path(home)).json()['serving_time'] == '18:30:00'
+    assert rice['allocations'][0]['delivery_coverage_confirmed']
+    assert plan['orders'][0]['timing_status'] == 'late'
 
 
 def test_repeated_ingredients_keep_dishes_deadlines_and_grocery_preferences(demo):

@@ -34,5 +34,6 @@ Propose one ordered menu for each supplied planning meal using only its server-f
 Return recipe_ids from those candidates; do not return recipe_names. No other dates or meal slots may be added.
 Use the confirmed portions, mandatory diet, advisory preferences, available minutes, unavailable ingredients and party requirements.
 Explain why it fits, and why an existing menu needs to change. Prefer existing compatible dishes when possible.
+Treat requested_dishes as household preferences; use them when compatible with the hard rules and constraints.
 Each dish serves the whole meal. Never create recipes, ingredient substitutions, prices or purchases.
 If nothing fits, return no menus; the server will ask for a changed constraint.'''
