@@ -144,3 +144,35 @@ reports model, duration and usage where supplied; printed reasons/questions are
 synthetic examples for human review. Inspect the explanation against each
 case's review question rather than treating deterministic assertions as a
 complete quality score. No live provider evaluation was run for this change.
+
+## Weekly menus
+
+`tests/test_weekly_plan.py` exercises the one-node LangGraph planner with fake
+outputs: 21-meal previews, atomic confirmation, safe retries, editable drafts,
+stale attendance and dietary rules, saved/skipped meals, advisory preferences,
+invalid catalog IDs, household isolation, revocation, and provider failure.
+The authorization route matrix includes every weekly endpoint.
+
+`tests/browser/test_weekly_plan.py` uses the built React app and FastAPI to edit
+and confirm a week, refresh both identities, and verify Saturday scaling from
+12 to 10 diners. The demo browser tests also verify that labelled sample dishes
+and discarded weekly drafts create no saved demand, while the separate guided
+party journey still produces the original 250 g → 100 g rice calculation.
+The weekly layout is checked at 320, 390, 820, and 1280 px in Chromium. These
+checks use fake/offline models; they do not measure live-model quality.
+
+## Today-first meal presentation
+
+`tests/browser/test_daily_plan.py` uses the real schedule, meal, menu, and
+meal-specific ingredient endpoints. It verifies both roles on a normal day, one
+pending lunch menu, lunch marked as eating out through the household form, and
+a vegetarian dinner party for twelve. Phone checks ensure real dish information
+appears in the first viewport. It also checks keyboard focus, selected-date
+preservation when returning from meal details, named ingredient shortages,
+dietary errors beside the conflicting selection, and separate retry states for
+failed day, week, and ingredient requests. No provider call is involved.
+
+New isolated demo sessions seed editable menus for the actual local today.
+`tests/test_demo.py` covers Thursday and Friday starts, resume without reseeding,
+and the unchanged Friday rice demand. The full guided browser tour continues
+to check Saturday scaling and the 250 g to 100 g rice shopping change.

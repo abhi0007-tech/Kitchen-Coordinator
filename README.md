@@ -14,8 +14,14 @@ Built with **React, FastAPI, PostgreSQL, and LangGraph**.
 
 ## Features
 
-- **Guided first use:** a role-specific Start here page, a short path from meal
-  plan to groceries, and optional tools revealed when needed.
+- **Today at a glance:** breakfast, lunch, and dinner lead both dashboards, with
+  prominent dish names, serving times, people, and dietary rules. Pending menus
+  clearly identify the next action for the cook or household.
+- **Weekly Indian menus:** see breakfast, lunch, and dinner for all seven days.
+  The cook can request a seasonal, region-aware suggestion, edit its dishes,
+  and confirm the week. North India and vegetarian meals are the defaults.
+- **Simple navigation:** Today opens first and the weekly plan is one click
+  away. An optional Start here guide explains the other kitchen tools.
 - **Household meal calendar:** manage diners, absences, guests, skipped meals,
   party times, budgets, and dietary requirements.
 - **Recipe planning:** validate mandatory dietary rules, scale each dish to the
@@ -45,7 +51,7 @@ flowchart LR
 | Frontend | React with JavaScript/JSX and Vite; household and cook dashboards |
 | API | FastAPI and Pydantic; authentication, permissions, validation, and calculations |
 | Persistence | PostgreSQL, SQLAlchemy, psycopg, and Alembic migrations |
-| Assistant | LangGraph with household-request, meal-planning, and pantry/grocery steps |
+| Assistant | LangGraph request/pantry workflow and a focused weekly-menu planner |
 | Deployment | Docker with a single frontend/API origin; Render and Rancher configuration |
 
 The model interprets requests and proposes recipes. FastAPI resolves household
@@ -85,14 +91,42 @@ The [menu-suggestion guide](docs/menu-suggestions.md) explains minimal provider
 context, catalog validation, draft confirmation, shared usage limits and manual
 fallback when the provider is unavailable.
 
+## See today’s meals
+
+Sign in and choose a household. **Today** shows all three meal slots. Use
+**Previous day**, **Next day**, or **Today** to change dates. Household members
+can **View meal** or **Edit dinner details**; the cook can **View cooking plan**
+or **Choose dishes** when a menu is pending. Meal details include scaled
+ingredients, preparation estimates, and ingredient shortages from FastAPI.
+
+**Weekly plan** stays one click away. On phones, choose a day to read its three
+stacked meals. Returning from a meal preserves the selected date. See the
+[daily-plan guide](docs/daily-meal-plan.md) for states and API limitations.
+
+## Try the weekly menu
+
+As the cook: **Weekly plan → Suggest my week → review or edit dishes → Confirm
+weekly menu**. Both roles then see the saved dishes, diners, and serving times.
+In Try demo, the button is **Suggest sample week** and uses labelled offline
+responses. Empty-meal examples do not affect groceries until confirmed.
+
+Seasonal suggestions use an approximate regional guide and the existing food
+rules; local availability can be handled by changing dishes. See the
+[weekly meal-plan guide](docs/weekly-meal-plan.md) for the demo path, permissions,
+recipe collection, and editing instructions.
+
 ## Try the demo
 
 Select **Try demo** in the lower-right corner. No account is needed. Your private
 session includes Anita, Rahul, Meera, and Arjun, with Priya as the assigned cook.
-The four-step guide opens the right screen and switches demo roles for you.
+Today opens first with real, editable sample menus in new demo sessions. The
+weekly menu is one click away, with clearly labelled
+unsaved sample dishes for empty meals. Select
+**Show walkthrough** for the four-step dinner guide, which opens the right screen
+and switches demo roles for you.
 The **Household / Cook** buttons also let you explore either side directly.
 
-1. **Plan → Open household request → Use Saturday example → Preview request.**
+1. **Show walkthrough → Plan → Open household request → Use Saturday example → Preview request.**
    Review eight additional guests, a vegetarian dinner at 7 PM, and a ₹3,000
    budget. Confirm the change from **4 to 12 diners**.
 2. **Show walkthrough → Menu → Open cook’s menu.** Add **Dal tadka**, then **Jeera rice**, and
@@ -105,7 +139,7 @@ The **Household / Cook** buttons also let you explore either side directly.
    and save. Both roles now show **10 diners**, the saved menu needs **750 g
    rice**, and the shared purchase quantity becomes **100 g**.
    Reopen the guide and select **View revised grocery list** to see the result.
-5. Refresh to check persistence. The tour remembers your selected step and shows
+5. Refresh and select **Show walkthrough** to check persistence. The tour remembers your selected step and shows
    saved diners, menu, rice demand, and shopping quantity from the backend. In the
    calendar's **Plan with a message** section, select **New request** if needed,
    then **Try a clarification**, preview, and answer “eight total.” Discard that
