@@ -17,13 +17,13 @@ exact meal’s details.
    for empty, active meals. Existing saved menus, skipped meals, and completed
    meals are preserved.
 4. Review the **Draft** labels and reasons. **Edit suggestion** replaces a dish;
-   **Update preview** checks the edited selection again on the server.
+   **Update review** checks the edited selection again on the server.
 5. **Confirm weekly menu** saves the proposed menus together. **Discard draft**
    leaves the shared meal calendar unchanged. A saved menu can later be changed
    through **View meal → Change dishes** as the cook.
 
 Household users see confirmed menus and edit attendance, guests, rules, and
-times through the existing meal form. Menu confirmation remains a cook action.
+dish requests through the existing meal form. Serving defaults are 8 AM, 1 PM, and 7 PM; existing explicit times are kept. Menu confirmation remains a cook action.
 Increasing or reducing attendance automatically updates ingredient scaling and
 groceries without re-saving recipes. Both roles read the same meal records.
 
@@ -44,7 +44,7 @@ the dishes. No nutritional adequacy or market price is inferred.
 Base quantities, units, and preparation/cooking times belong to the recipes.
 Each selected dish serves the whole meal's current headcount. FastAPI performs
 diet checks, scaling, sequential cooking estimates, and shared grocery allocation.
-Meals without serving times remain visibly unscheduled. Party approval and
+Default serving times also drive cooking estimates and delivery deadlines. Party approval and
 purchase limits use the existing review flow; this feature does not estimate
 missing prices, approve spending, order groceries, or change physical stock.
 

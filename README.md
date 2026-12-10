@@ -103,6 +103,17 @@ ingredients, preparation estimates, and ingredient shortages from FastAPI.
 stacked meals. Returning from a meal preserves the selected date. See the
 [daily-plan guide](docs/daily-meal-plan.md) for states and API limitations.
 
+Household members can open **View meal**, choose breakfast/lunch/dinner dishes,
+and **Send dish request to cook**. The cook reviews **Requested by the household**,
+selects **Use requested dishes**, then **Save menu**. Requests stay separate from
+the confirmed menu. Meal times default to **8 AM / 1 PM / 7 PM**; previously
+saved times are kept and time-entry controls are hidden.
+
+**Review request** is a check before saving, not an automatic calendar change.
+The LLM interprets messages and proposes menus; FastAPI calculates quantities
+and checks rules. See the [daily-plan guide](docs/daily-meal-plan.md) for the
+request flow, default-time behavior, and exact AI entry points.
+
 ## Try the weekly menu
 
 As the cook: **Weekly plan → Suggest my week → review or edit dishes → Confirm
@@ -126,7 +137,7 @@ unsaved sample dishes for empty meals. Select
 and switches demo roles for you.
 The **Household / Cook** buttons also let you explore either side directly.
 
-1. **Show walkthrough → Plan → Open household request → Use Saturday example → Preview request.**
+1. **Show walkthrough → Plan → Open household request → Use Saturday example → Review request.**
    Review eight additional guests, a vegetarian dinner at 7 PM, and a ₹3,000
    budget. Confirm the change from **4 to 12 diners**.
 2. **Show walkthrough → Menu → Open cook’s menu.** Add **Dal tadka**, then **Jeera rice**, and

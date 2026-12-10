@@ -153,7 +153,7 @@ stale attendance and dietary rules, saved/skipped meals, advisory preferences,
 invalid catalog IDs, household isolation, revocation, and provider failure.
 The authorization route matrix includes every weekly endpoint.
 
-`tests/browser/test_weekly_plan.py` uses the built React app and FastAPI to edit
+`tests/browser/test_weekly_plan_journey.py` uses the built React app and FastAPI to edit
 and confirm a week, refresh both identities, and verify Saturday scaling from
 12 to 10 diners. The demo browser tests also verify that labelled sample dishes
 and discarded weekly drafts create no saved demand, while the separate guided

@@ -17,7 +17,7 @@ before recording. Capture only the app and use the same session for both roles.
 | Time | Screen/action | Narration |
 | --- | --- | --- |
 | 0–8 s | Landing page → **Try demo → Show walkthrough**; show the four-step guide and scenario dates | “Kitchen Coordinator gives this reviewer a private four-person household and an assigned cook. Both roles share the same saved kitchen.” |
-| 8–22 s | **Open household request** → **Use Saturday example** → **Preview request**. Show existing 4 and proposed 12; scroll to confirm | “Eight guests join the four family members at seven on Saturday, vegetarian, with a three-thousand-rupee budget. This labelled offline demo runs through LangGraph. The preview resolves twelve diners; the saved calendar is still unchanged.” |
+| 8–22 s | **Open household request** → **Use Saturday example** → **Review request**. Show existing 4 and proposed 12; scroll to confirm | “Eight guests join the four family members at seven on Saturday, vegetarian, with a three-thousand-rupee budget. This labelled offline demo runs through LangGraph. The preview resolves twelve diners; the saved calendar is still unchanged.” |
 | 22–30 s | **Confirm displayed changes**; show Saturday's 12 portions and time | “Only confirmation saves the plan. FastAPI checks household permissions and calculates the portions.” |
 | 30–43 s | **Show walkthrough → Menu → Open cook’s menu** → add dal tadka first, jeera rice second → **Save menu** | “The cook chooses both dishes. For twelve, the backend calculates six hundred grams of dal and nine hundred grams of rice, starting at five fifty-five and six thirty-five.” |
 | 43–56 s | **Show walkthrough → Groceries → Open shared grocery list**. Show rice total; expand **Which dishes need it, and when?** | “Friday already needs one hundred and fifty grams of rice. Five hundred grams in the pantry and a three-hundred-gram on-time delivery leave two hundred and fifty grams to buy. The same supply is allocated only once.” |
@@ -31,7 +31,7 @@ quantities. Show the offline-response label clearly; this is not a live LLM demo
 ## Supplementary checks outside the recording
 
 - **Household → Meal calendar → Plan with a message → New request** (if a draft
-  is open) → **Try a clarification → Preview request** asks total diners or
+  is open) → **Try a clarification → Review request** asks total diners or
   additional guests. Answer **eight total**; proposed portions become 8. Discard
   the draft to preserve the saved meal.
 - In a separate fresh demo, confirm the Saturday example and cook's menu. On
@@ -59,7 +59,7 @@ quantities. Show the offline-response label clearly; this is not a live LLM demo
 
 Use a separate fresh demo session: **Cook → Weekly plan → Suggest sample week**.
 Show breakfast, lunch, and dinner across seven days, replace a dish with **Edit
-suggestion → Update preview**, and select **Confirm weekly menu**. Switch to
+suggestion → Update review**, and select **Confirm weekly menu**. Switch to
 Household to show the saved dishes. Examples and drafts stay visibly distinct
 from confirmed menus. This path uses the offline demo model. Confirming extra
 meals changes the grocery demand, so keep it separate from the timed 250 g →

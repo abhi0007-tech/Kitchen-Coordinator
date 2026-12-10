@@ -16,8 +16,8 @@ loading it again using the new server-verified identity.
 
 | State | Household | Cook |
 | --- | --- | --- |
-| Menu planned | **View meal**; **Edit dinner details** for attendance or time | **View cooking plan** for scaled ingredients, estimated starts, and ingredient coverage |
-| Menu pending | “Your cook hasn’t chosen the dishes yet”; edit known attendance/time | **Choose dishes** opens the existing menu form for that exact meal |
+| Menu planned | **View meal**; **Edit dinner details** for attendance or dietary rules | **View cooking plan** for scaled ingredients, estimated starts, and ingredient coverage |
+| Menu pending | “Your cook hasn’t chosen the dishes yet”; request dishes or edit attendance | **Choose dishes** opens the existing menu form for that exact meal |
 | Everyone eating out | “Eating out · No cooking needed”; edit the meal to reopen attendance | Read the meal; no cooking plan or ingredient demand |
 | Meal skipped | “No meal needed”; edit the meal to reopen it | Read-only meal; no cooking needed |
 | Mandatory rule conflict | Read the rule and saved menu’s review flag | Review the conflict; a rejected selection shows the backend message beside that selected dish |
@@ -52,12 +52,43 @@ local today. Those sample meals avoid rice so the separate Friday/Saturday
 walkthrough retains its original rice calculation. Existing demo sessions are
 not reseeded.
 
-No model, migration, route, or permission was added for this daily UI. The API
-has no custom party title or skip-reason field. The UI therefore labels parties
-generically and does not assume a skipped meal means eating out. “Eating out”
-requires every usual diner to be explicitly absent and no guests remaining.
-Missing serving times stay unknown; estimated starts are shown only when the
-backend supplies them.
+## Dish requests and default times
+
+Open a meal as the household and use **What would you like for breakfast?**
+(or lunch/dinner). Choose up to three catalog dishes and **Send dish request to
+cook**. This saves a request, not a confirmed menu. The cook sees **Requested by
+the household**, selects **Use requested dishes**, reviews, and **Save menu**.
+The existing cook-only menu permission is unchanged. Requests can be cleared
+without clearing the menu. Mandatory diet checks and meal revisions apply.
+
+`PUT /api/households/{id}/meals/{date}/{slot}/dish-request` accepts catalog
+`recipe_ids` and the meal's `expected_version`. Requests persist on that meal
+through the `d61c8b240a79` migration; both roles read `requested_dishes` in the
+existing calendar response. AI planning receives these dish preferences.
+
+FastAPI supplies local defaults: **8 AM breakfast, 1 PM lunch, 7 PM dinner**.
+Existing explicit times are kept. The forms no longer ask users to set a time;
+the API still accepts explicit times for existing integrations and message
+requests. Omitting a time preserves it or uses the slot default. Cooking and
+grocery deadlines use these same effective times.
+
+The API has no custom party title or skip reason. “Eating out” requires every
+usual diner to be absent and no guests remaining.
+
+## Where AI is used
+
+**Kitchen assistant** interprets messages and pantry observations and proposes
+catalog menus. **Weekly plan → Suggest my week** proposes seasonal regional
+menus. The provider is called server-side in `app/integrations/llm.py`; the
+browser never calls Groq or receives its credential. `app/ai/graph.py` routes
+the focused steps; `app/ai/weekly.py` owns the weekly suggestion graph.
+
+**Review request** means inspect before saving. Existing/proposed values,
+dates, diners, and ingredients are shown; nothing is applied until **Confirm
+displayed changes**. The user can edit or discard a draft. FastAPI performs
+permissions, hard dietary validation, scaling, schedules, and grocery allocation;
+these calculations do not come from the LLM. Offline demo responses are labelled
+and are not a live provider test. Manual dish requests do not call the LLM.
 
 ## Checks
 
@@ -65,7 +96,7 @@ From `frontend/`, run `npm.cmd test` and `npm.cmd run build`. With the test
 database configured, from `backend/` run:
 
 ```powershell
-..\.venv\Scripts\python.exe -m pytest tests/browser/test_daily_plan.py tests/browser/test_weekly_plan.py tests/browser/test_guided_demo.py -q --tb=short
+..\.venv\Scripts\python.exe -m pytest tests/browser/test_daily_plan.py tests/browser/test_weekly_plan_journey.py tests/browser/test_guided_demo.py tests/browser/test_dish_request_journey.py -q --tb=short
 ```
 
 Synthetic PostgreSQL data drives the real React/FastAPI flows for a normal day,
