@@ -19,6 +19,9 @@ def sign_in(page, app, role):
     if role == 'cook':
         page.get_by_label('Active household').select_option(str(app['household_id']))
     expect(page.get_by_role('heading', name=app['name'], exact=True)).to_be_visible()
+    expect(page.get_by_role('heading', name='Saved meals to pick up')).to_be_visible()
+    if role == 'cook':
+        page.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Today & Tomorrow').click()
 
 
 def open_calendar(page):
@@ -34,6 +37,28 @@ def metric(card, name, quantity):
 
 def rice_card(page):
     return page.locator('.ingredient-card').filter(has=page.get_by_role('heading', name='Uncooked rice', exact=True))
+
+
+def test_start_here_explains_roles_and_keeps_secondary_tools_reachable(browser_app, pages):
+    owner, cook = pages
+    owner.goto(browser_app['url'])
+    expect(owner.get_by_role('heading', name='From “who’s home?” to “dinner’s ready.”')).to_be_visible()
+    expect(owner.get_by_role('button', name='Try demo', exact=True)).to_be_visible()
+    sign_in(owner, browser_app, 'owner')
+    expect(owner.get_by_role('list', name='How your kitchen works').get_by_role('listitem')).to_have_count(3)
+    owner.get_by_role('button', name='Open meal calendar').click()
+    expect(owner.get_by_label('Choose a date')).to_be_visible()
+    owner.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Start here').click()
+    owner.get_by_role('button', name='Food preferences', exact=True).click()
+    expect(owner.locator('.more-tools')).to_have_attribute('open', '')
+    sign_in(cook, browser_app, 'cook')
+    cook.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Start here').click()
+    expect(cook.get_by_role('heading', name='Your next meal, made manageable.')).to_be_visible()
+    for width in [320, 390, 820, 1280]:
+        cook.set_viewport_size({'width': width, 'height': 900})
+        assert cook.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), f'{width}px'
+    cook.get_by_role('button', name='Open cooking schedule').click()
+    expect(cook.get_by_role('heading', name='Today & Tomorrow', exact=True)).to_be_visible()
 
 
 def test_two_roles_purchase_retry_and_headcount_change(browser_app, pages):
@@ -99,6 +124,7 @@ def test_two_roles_purchase_retry_and_headcount_change(browser_app, pages):
     purchases = cook.context.request.get(f"{browser_app['url']}/api/households/{browser_app['household_id']}/purchases").json()
     assert purchases[0]['blocking_reasons'] == [], purchases[0]['blocking_reasons']
     # Default spending limits are zero: explicitly approve the exact purchase too.
+    owner.get_by_text('More kitchen tools', exact=True).click()
     owner.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Purchases & deliveries').click()
     owner.get_by_role('button', name='Approve this purchase amount').click()
     expect(owner.get_by_role('status').filter(has_text='Purchase spending approved')).to_be_visible()
@@ -151,11 +177,11 @@ def test_open_cook_page_loses_access_after_assignment_ends(browser_app, pages, t
         db.execute(delete(Membership).where(Membership.household_id == browser_app['household_id'],
                                             Membership.user_id == browser_app['cook_id']))
         db.commit()
-    # An old, still-open page cannot read more household data. Its failed API
-    # response also clears the displayed schedule, without waiting for polling.
-    with cook.expect_response(lambda r: '/schedule' in r.url) as denied:
-        cook.get_by_role('button', name='Refresh schedule', exact=True).click()
-    assert denied.value.status == 404
+    # Polling may already have removed the button by the time the database
+    # commit returns. Refocusing an old page also refreshes its memberships.
+    cook.evaluate("window.dispatchEvent(new Event('focus'))")
+    assert cook.context.request.get(
+        f"{browser_app['url']}/api/households/{browser_app['household_id']}/schedule").status == 404
     expect(cook.get_by_role('heading', name='Choose a household', exact=True)).to_be_visible()
     expect(cook.locator('.schedule-day')).to_have_count(0)
     assert cook.context.request.put(
@@ -168,6 +194,7 @@ def test_open_cook_page_loses_access_after_assignment_ends(browser_app, pages, t
 def test_purchase_date_controls_fit_phone_and_tablet_widths(browser_app, pages):
     owner, _ = pages
     sign_in(owner, browser_app, 'owner')
+    owner.get_by_text('More kitchen tools', exact=True).click()
     owner.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Purchases & deliveries').click()
     expect(owner.get_by_label('Shortages from')).to_be_visible()
     for width in [320, 390, 560, 820]:
