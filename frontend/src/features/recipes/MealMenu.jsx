@@ -40,7 +40,7 @@ export default function MealMenu({ meal, householdId, canPlan, onSaved, onReload
         <p className="hint">Changes below take effect when you save. Every dish serves all {meal.portions} diners.</p>
         {!recipes ? <p role="status">{error ? 'Recipe collection unavailable.' : 'Loading recipes…'}</p> : <>
           {selected.length > 0 && <ol className="selected-dishes">{selected.map((id, index) => <li key={id}>
-            <span>{recipes.find((recipe) => recipe.id === id)?.name || 'Recipe unavailable'}</span>
+            <div><span>{recipes.find((recipe) => recipe.id === id)?.name || 'Recipe unavailable'}</span>{error && recipes.find((recipe) => recipe.id === id)?.name && error.includes(recipes.find((recipe) => recipe.id === id).name) && <p className="selection-conflict" role="alert">{error}</p>}</div>
             <div className="button-row"><button type="button" disabled={index === 0} aria-label={`Cook ${recipes.find((recipe) => recipe.id === id)?.name} earlier`} onClick={() => move(index, -1)}>Earlier</button><button type="button" disabled={index === selected.length - 1} aria-label={`Cook ${recipes.find((recipe) => recipe.id === id)?.name} later`} onClick={() => move(index, 1)}>Later</button><button type="button" onClick={() => setSelected((current) => current.filter((value) => value !== id))}>Remove</button></div>
           </li>)}</ol>}
           <div className="recipe-collection">{recipes.map((recipe) => <div className="recipe-choice" key={recipe.id}>

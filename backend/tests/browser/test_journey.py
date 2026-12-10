@@ -11,7 +11,7 @@ from app.features.households.models import Membership
 SATURDAY = '2026-12-05'
 
 
-def sign_in(page, app, role):
+def sign_in(page, app, role, open_cook_schedule=True):
     page.goto(app['url'])
     page.get_by_label('Email', exact=True).fill(app[role])
     page.get_by_label('Password', exact=True).fill(app['password'])
@@ -19,14 +19,22 @@ def sign_in(page, app, role):
     if role == 'cook':
         page.get_by_label('Active household').select_option(str(app['household_id']))
     expect(page.get_by_role('heading', name=app['name'], exact=True)).to_be_visible()
-    expect(page.get_by_role('heading', name='What\u2019s cooking this week?')).to_be_visible()
-    if role == 'cook':
-        page.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Today & Tomorrow').click()
+    expect(page.locator('.day-plan')).to_be_visible()
+    expect(page.get_by_role('region', name='Daily meals')).to_be_visible()
+    if role == 'cook' and open_cook_schedule:
+        open_schedule(page)
 
 
 def start_here(page):
-    page.get_by_role('navigation', name='Kitchen screens').get_by_text('More kitchen tools', exact=True).click()
+    if page.locator('.more-tools').get_attribute('open') is None:
+        page.get_by_role('navigation', name='Kitchen screens').get_by_text('More kitchen tools', exact=True).click()
     page.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Start here', exact=True).click()
+
+
+def open_schedule(page):
+    if page.locator('.more-tools').get_attribute('open') is None:
+        page.get_by_role('navigation', name='Kitchen screens').get_by_text('More kitchen tools', exact=True).click()
+    page.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Today & Tomorrow', exact=True).click()
 
 
 def open_calendar(page):
@@ -156,7 +164,7 @@ def test_two_roles_purchase_retry_and_headcount_change(browser_app, pages):
     owner.get_by_role('button', name='Save meal', exact=True).click()
     expect(owner.get_by_role('status').filter(has_text='10 portions')).to_be_visible()
     cook.reload()
-    cook.get_by_role('button', name='Today & Tomorrow', exact=True).click()
+    open_schedule(cook)
     cook.get_by_label('Preview from a specific date').fill(SATURDAY)
     dinner = cook.locator('.schedule-day').first.locator('.schedule-meal').filter(
         has=cook.get_by_role('heading', name='dinner', exact=True))

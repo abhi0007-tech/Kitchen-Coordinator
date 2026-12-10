@@ -17,6 +17,8 @@ def test_weekly_demo_examples_are_visible_without_creating_meal_demand(browser_a
     app.dependency_overrides[get_ai_model] = lambda: DemoModel()
     page.goto(browser_app['url'])
     page.get_by_role('button', name='Try demo', exact=True).click()
+    expect(page.locator('.day-plan')).to_be_visible()
+    page.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Weekly plan', exact=True).click()
     expect(page.get_by_role('heading', name='What’s cooking this week?')).to_be_visible()
     expect(page.get_by_role('heading', name='One dinner. Both sides of the kitchen.')).not_to_be_visible()
     expect(page.locator('.sample-meal')).not_to_have_count(0)
@@ -26,6 +28,8 @@ def test_weekly_demo_examples_are_visible_without_creating_meal_demand(browser_a
     meal_url = f'{browser_app["url"]}/api/households/{home["id"]}/meals/{home["demo"]["saturday"]}/dinner'
     assert page.context.request.get(meal_url).json()['menu'] == []
     page.get_by_role('button', name='Cook', exact=True).click()
+    expect(page.get_by_role('button', name='Cook', exact=True)).to_have_attribute('aria-pressed', 'true')
+    page.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Weekly plan', exact=True).click()
     page.get_by_role('button', name='Suggest sample week', exact=True).click()
     expect(page.get_by_role('button', name='Confirm weekly menu', exact=True)).to_be_visible()
     expect(page.get_by_text('Review your week · 20 proposed menus', exact=True)).to_be_visible()
@@ -35,6 +39,8 @@ def test_weekly_demo_examples_are_visible_without_creating_meal_demand(browser_a
     expect(page.get_by_text('1 of 21 menus saved', exact=True)).to_be_visible()
     assert page.context.request.get(meal_url).json()['menu'] == []
     page.reload()
+    expect(page.locator('.day-plan')).to_be_visible()
+    page.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Weekly plan', exact=True).click()
     expect(page.get_by_role('heading', name='What’s cooking this week?')).to_be_visible()
     expect(page.get_by_role('button', name='Cook', exact=True)).to_have_attribute('aria-pressed', 'true')
     expect(page.get_by_text('1 of 21 menus saved', exact=True)).to_be_visible()
@@ -62,7 +68,7 @@ def test_guided_demo_confirms_scales_and_revises_without_reseeding(browser_app, 
     bounds = button.bounding_box()
     assert bounds and bounds['x'] > 195 and bounds['y'] + bounds['height'] <= 844
     button.click()
-    expect(page.get_by_role('heading', name='What\u2019s cooking this week?')).to_be_visible()
+    expect(page.locator('.day-plan')).to_be_visible()
     page.get_by_role('button', name=re.compile('^Show walkthrough')).click()
     expect(page.get_by_role('heading', name='One dinner. Both sides of the kitchen.')).to_be_visible()
     saved_value(page, 'Diners', '4')

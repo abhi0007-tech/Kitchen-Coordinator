@@ -17,7 +17,7 @@ function weekFor(value) {
 }
 const title = (slot) => slot.charAt(0).toUpperCase() + slot.slice(1);
 
-export default function MealCalendar({ household, initialSelection, checkIngredients }) {
+export default function MealCalendar({ household, initialSelection, checkIngredients, focused = false }) {
   const [day, setDay] = useState(() => initialSelection?.date || new Intl.DateTimeFormat('en-CA', { timeZone: household.timezone || 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()));
   const [slot, setSlot] = useState(initialSelection?.slot || 'dinner');
   const [meals, setMeals] = useState(null);
@@ -38,18 +38,18 @@ export default function MealCalendar({ household, initialSelection, checkIngredi
   }
   const selected = meals?.find((meal) => meal.slot === slot);
   return <section aria-labelledby="calendar-title">
-    <div className="section-heading"><div><h2 id="calendar-title">Your meal calendar</h2><p className="muted">{readOnly ? 'Saved plans, serving times, and portions for your kitchen.' : 'Plan who’s home, who’s out, and who’s joining.'}</p></div><button type="button" onClick={() => { setRefresh((value) => value + 1); setNotice(''); }}>Refresh plan</button></div>
-    <Disclosure title="Plan with a message" hint="Optional · describe a change, review it, then confirm." defaultOpen={!!household.demo}>
+    <div className="section-heading"><div><h2 id="calendar-title">{focused ? `${title(slot)} details` : 'Your meal calendar'}</h2><p className="muted">{readOnly ? 'Saved plans, serving times, and portions for your kitchen.' : 'Plan who’s home, who’s out, and who’s joining.'}</p></div><button type="button" onClick={() => { setRefresh((value) => value + 1); setNotice(''); }}>Refresh plan</button></div>
+    <Disclosure title="Plan with a message" hint="Optional · describe a change, review it, then confirm." defaultOpen={!focused && !!household.demo}>
       <AssistantPanel household={household} context={{ surface: readOnly ? 'meal' : 'calendar', meal_date: day, slot }} onApplied={() => setRefresh((value) => value + 1)} />
     </Disclosure>
-    <p className="workflow-label">1 · Choose a date and meal</p><div className="calendar-navigation"><label>Choose a date<input type="date" required value={day} onChange={(e) => chooseDay(e.target.value)} /></label><span className="muted">{dateObject(day).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</span></div>
-    <div className="week-strip" aria-label="Days of this week">{weekFor(day).map((date) => <button type="button" key={localDate(date)} aria-pressed={day === localDate(date)} onClick={() => chooseDay(localDate(date))}><span>{date.toLocaleDateString(undefined, { weekday: 'short' })}</span><strong>{date.getDate()}</strong></button>)}</div>
+    {!focused && <><p className="workflow-label">1 · Choose a date and meal</p><div className="calendar-navigation"><label>Choose a date<input type="date" required value={day} onChange={(e) => chooseDay(e.target.value)} /></label><span className="muted">{dateObject(day).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</span></div>
+    <div className="week-strip" aria-label="Days of this week">{weekFor(day).map((date) => <button type="button" key={localDate(date)} aria-pressed={day === localDate(date)} onClick={() => chooseDay(localDate(date))}><span>{date.toLocaleDateString(undefined, { weekday: 'short' })}</span><strong>{date.getDate()}</strong></button>)}</div></>}
     {notice && <p className="success" role="status">{notice}</p>}{error && <p className="error" role="alert">{error} <button onClick={() => setRefresh((value) => value + 1)}>Retry</button></p>}{!meals && !error && <p role="status">Loading meals…</p>}
-    {meals && <><div className="meal-cards" aria-label="Meal slots">{meals.map((meal) => <button key={meal.slot} className={`meal-card ${meal.skipped ? 'is-skipped' : ''}`} aria-pressed={slot === meal.slot} onClick={() => { setSlot(meal.slot); setNotice(''); }}>
+    {meals && <>{!focused && <div className="meal-cards" aria-label="Meal slots">{meals.map((meal) => <button key={meal.slot} className={`meal-card ${meal.skipped ? 'is-skipped' : ''}`} aria-pressed={slot === meal.slot} onClick={() => { setSlot(meal.slot); setNotice(''); }}>
       <span className="meal-card-top"><strong>{title(meal.slot)}</strong><span className="badge">{meal.completed_at ? 'Completed' : meal.skipped ? 'Skipped' : meal.is_party ? 'Party' : meal.id ? 'Saved' : 'Usual plan'}</span></span>
       <span className="portion-count">{meal.portions}<span> portions</span></span><span className="muted">{meal.serving_time ? displayTime(meal.serving_time) : 'No serving time set'}</span>{meal.dietary_rule && <span className="meal-rule">{meal.dietary_rule}</span>}
       {meal.menu.length > 0 && <span className="meal-rule">{meal.menu.map((recipe) => recipe.name).join(', ')}</span>}{meal.needs_review && <span className="badge review">Menu needs review</span>}
-    </button>)}</div>{selected && <MealDetail key={`${day}-${slot}-${refresh}-${selected.id}-${selected.version}`} meal={selected} householdId={household.id} readOnly={readOnly} onSaved={saved} onReload={() => setRefresh((value) => value + 1)} checkIngredients={checkIngredients} />}</>}
+    </button>)}</div>}{selected && <MealDetail key={`${day}-${slot}-${refresh}-${selected.id}-${selected.version}`} meal={selected} householdId={household.id} readOnly={readOnly} onSaved={saved} onReload={() => setRefresh((value) => value + 1)} checkIngredients={checkIngredients} />}</>}
   </section>;
 }
 
@@ -72,12 +72,14 @@ function MealDetail({ meal, householdId, readOnly, onSaved, onReload, checkIngre
     <section className="panel" aria-labelledby="meal-detail-title">
       <div className="section-heading"><div><p className="eyebrow">{readOnly ? 'Saved by the household' : '2 · Set the household plan'}</p><h3 id="meal-detail-title">{title(meal.slot)} · {dateObject(meal.meal_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</h3></div><span className="badge">{meal.portions} portions{!meal.id && ' · usual plan'}</span></div>
       <div className="meal-summary"><div><span>Diners</span><strong>{meal.portions}</strong></div><div><span>Serving</span><strong>{displayTime(meal.serving_time)}</strong></div><div><span>Meal rule</span><strong>{meal.dietary_rule || 'None added'}</strong></div></div>
+      {readOnly && <MealMenu meal={meal} householdId={householdId} canPlan onSaved={onSaved} onReload={onReload} />}
       {readOnly ? <Disclosure title="Who is eating?" hint={`${meal.guest_count} guests in addition to household members`}><div className="read-only-detail">
         <p><strong>{meal.skipped ? 'Skipped — 0 portions' : `${meal.is_party ? 'Party · ' : ''}${title(meal.slot)} for ${meal.portions}`}</strong></p><p>Serving time: {displayTime(meal.serving_time)}</p><p>Meal dietary rule: {meal.dietary_rule || 'None added'}</p><p>Guests in addition to household members: {meal.guest_count}</p>
         <ul className="diner-list">{meal.usual_diners.map((person) => <li key={person.id}><span>{person.name}</span><span className="muted">{meal.skipped ? 'Meal skipped' : meal.absent_diner_ids.includes(person.id) ? 'Eating out' : 'Eating at home'}</span></li>)}</ul><p className="hint">The household manages this plan. Refresh to see their latest changes.</p>
       </div></Disclosure> : <form onSubmit={submit}><fieldset disabled={busy || !!meal.completed_at}>
         <label className="checkbox prominent"><input type="checkbox" checked={draft.skipped} onChange={(e) => change('skipped', e.target.checked)} /><span>Skip this meal<span className="hint">The cook will see 0 portions.</span></span></label>
         <fieldset disabled={draft.skipped}><legend>Who usually eats this meal?</legend><p className="hint">Mark a person as eating out for this meal only.</p>
+          <button type="button" onClick={() => change('absent_diner_ids', meal.usual_diners.map((person) => person.id))}>Mark household as eating out</button>
           <div className="diner-list">{meal.usual_diners.map((person) => <label className="checkbox diner-row" key={person.id}><input type="checkbox" checked={draft.absent_diner_ids.includes(person.id)} onChange={(e) => markOut(person.id, e.target.checked)} /><span>{person.name}</span><span className="muted">Eating out</span></label>)}</div>
           <label>Guests in addition to household members<input type="number" min="0" max="2147483647" step="1" required value={draft.guest_count} onChange={(e) => change('guest_count', e.target.value)} /></label>
           <p className="workflow-label">3 · Add the time and dietary needs</p>
@@ -87,7 +89,7 @@ function MealDetail({ meal, householdId, readOnly, onSaved, onReload, checkIngre
         </fieldset>{error && <p className="error" role="alert">{error}</p>}<div className="save-row"><button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Save meal'}</button><span className="hint">Save to update the cook’s plan and portion count.</span></div>
       </fieldset></form>}
       {stale && <button type="button" onClick={onReload}>Reload saved meal</button>}
-      <MealMenu meal={meal} householdId={householdId} canPlan={readOnly} onSaved={onSaved} onReload={onReload} />
+      {!readOnly && <MealMenu meal={meal} householdId={householdId} canPlan={false} onSaved={onSaved} onReload={onReload} />}
       {meal.menu.length > 0 && !meal.skipped && <button onClick={() => checkIngredients(meal.meal_date, meal.slot)}>{readOnly ? 'Check ingredients' : 'View ingredients'}</button>}
       <MealCompletion household={{ id: householdId, role: readOnly ? 'cook' : 'household' }} meal={meal} onCompleted={async () => onSaved(await api(`/households/${householdId}/meals/${meal.meal_date}/${meal.slot}`))} />
       {meal.is_party && <Disclosure title="Party budget & owner approval" hint="Review costs and approve spending before recording a party purchase."><PartyReview household={{ id: householdId, role: readOnly ? 'cook' : 'household' }} meal={meal} /></Disclosure>}

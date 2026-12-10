@@ -3,12 +3,14 @@ import { useEffect, useState } from 'react';
 import { api } from '../../lib/api.js';
 import { displayTime, householdDate } from '../../lib/dates.js';
 import { moveDays, weekStart, weekDays, dayLabel } from '../../lib/weeks.js';
+import { mealPresentation } from '../../lib/mealPresentation.js';
 import './weekly.css';
 
 const slots = ['breakfast', 'lunch', 'dinner'];
 
-export default function WeeklyMealPlan({ household, openMeal, openGroceries }) {
-  const [start, setStart] = useState(() => weekStart(household.demo?.friday || householdDate(household.timezone)));
+export default function WeeklyMealPlan({ household, openMeal, openGroceries, initialWeek, initialDay, onWeekChange, onDayChange }) {
+  const [start, setStart] = useState(() => initialWeek || weekStart(household.demo?.friday || householdDate(household.timezone)));
+  const [selectedDay, setSelectedDay] = useState(initialDay || '');
   const [region, setRegion] = useState('North India');
   const [diet, setDiet] = useState('vegetarian');
   const [minutes, setMinutes] = useState('90');
@@ -20,6 +22,7 @@ export default function WeeklyMealPlan({ household, openMeal, openGroceries }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [refresh, setRefresh] = useState(0);
   const cook = household.role === 'cook';
   const endpoint = `/households/${household.id}/weekly-plan`;
   function restore(value) {
@@ -28,7 +31,7 @@ export default function WeeklyMealPlan({ household, openMeal, openGroceries }) {
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
-    setLoading(true); setError(''); setNotice(''); restore(null);
+    setLoading(true); setBoard(null); setError(''); setNotice(''); restore(null);
     async function refresh(restoreDraft = false) {
       try {
         const data = await api(`${endpoint}?start=${start}&region=${encodeURIComponent(region)}`, { signal: controller.signal });
@@ -42,7 +45,8 @@ export default function WeeklyMealPlan({ household, openMeal, openGroceries }) {
     window.addEventListener('kitchen-data-saved', changed);
     window.addEventListener('focus', focused);
     return () => { active = false; controller.abort(); window.removeEventListener('kitchen-data-saved', changed); window.removeEventListener('focus', focused); };
-  }, [endpoint, start, region, household.id]);
+  }, [endpoint, start, region, household.id, refresh]);
+  useEffect(() => { onWeekChange?.(start); }, [start, onWeekChange]);
 
   async function reload() {
     const data = await api(`${endpoint}?start=${start}&region=${encodeURIComponent(region)}`);
@@ -84,11 +88,12 @@ export default function WeeklyMealPlan({ household, openMeal, openGroceries }) {
   const hasEdits = draft && JSON.stringify(choices) !== JSON.stringify(draft.menus);
   const savedCount = (board?.meals || []).filter((meal) => meal.menu.length && !meal.skipped).length;
   const emptyMeals = (board?.meals || []).some((meal) => !meal.menu.length && !meal.skipped && !meal.completed_at && meal.portions > 0);
+  const activeDay = weekDays(start).includes(selectedDay) ? selectedDay : weekDays(start).includes(board?.today) ? board.today : start;
   const moveWeek = (amount) => { setStart(moveDays(start, amount)); };
   return <section className="weekly-plan" aria-labelledby="weekly-title" aria-busy={loading}>
     <header className="weekly-heading"><div><p className="eyebrow">Your week, served simply</p><h2 id="weekly-title">What’s cooking this week?</h2><p className="muted">Breakfast, lunch, and dinner in one place. Open a meal to change diners, dishes, or serving time.</p></div><span className="week-count">{savedCount} of 21 menus saved</span></header>
     <div className="week-toolbar"><div className="week-navigation"><button disabled={busy} aria-label="Previous week" onClick={() => moveWeek(-7)}>←</button><label>Week of<input type="date" value={start} disabled={busy} onChange={(event) => { if (event.target.value) setStart(weekStart(event.target.value)); }} /></label><button disabled={busy} aria-label="Next week" onClick={() => moveWeek(7)}>→</button></div><button disabled={busy} onClick={() => setStart(weekStart(household.demo?.friday || householdDate(household.timezone)))}>{household.demo ? 'Demo week' : 'This week'}</button><span className="hint">{board?.timezone || household.timezone}</span></div>
-    {error && <p className="error" role="alert">{error}</p>}{notice && <p className="success" role="status">{notice}</p>}
+    {error && <div className="error" role="alert"><p>Could not load or update the weekly plan. {error}</p><button onClick={() => setRefresh((value) => value + 1)}>Retry weekly plan</button></div>}{notice && <p className="success" role="status">{notice}</p>}
     {loading ? <p role="status">Opening the weekly menu…</p> : board && <>
       <div className="weekly-suggestion-bar"><div><span className="season-dot" aria-hidden="true" /><strong>{guide?.description}</strong><p>{draft ? 'Review the suggested dishes below. Nothing is saved yet.' : cook ? 'Let the assistant fill empty meals with a varied Indian menu. Your saved menus stay as they are.' : 'Your cook plans the dishes; you can adjust diners and meal times. Saved menus appear here for everyone.'}</p></div>
         {!draft && cook && <button className="primary" disabled={busy || !board.available || !emptyMeals} onClick={suggest}>{busy ? 'Planning your week…' : !emptyMeals ? 'Week planned' : board.mode === 'demo' ? 'Suggest sample week' : 'Suggest my week'}</button>}
@@ -99,21 +104,23 @@ export default function WeeklyMealPlan({ household, openMeal, openGroceries }) {
       {board.samples?.length > 0 && !draft && <p className="sample-legend"><span>Example</span> Muted dishes show a sample week. They are not saved and do not add to your grocery list.</p>}
       {draft && <div className="weekly-draft-banner" role="status"><strong>Review your week · {draft.menus.length} proposed menus</strong><p>Dish quantities and groceries use the confirmed diners. Meals without a serving time need one before cooking times or delivery coverage can be calculated. Party approvals still apply; prices are not estimated here.</p>{draft.preview.message && <p>{draft.preview.message}</p>}<div className="button-row"><button className="primary" disabled={busy || hasEdits || editing !== null || !draft.menus.length} onClick={() => draftAction('confirm')}>{busy ? 'Working…' : 'Confirm weekly menu'}</button><button disabled={busy} onClick={() => draftAction('discard')}>Discard draft</button></div></div>}
       {draft?.preview.issues?.map((issue, index) => <p className="error" key={index}>{dayLabel(issue.date)} {issue.slot}: {issue.message}</p>)}
-      <nav className="week-jump" aria-label="Jump to a day">{weekDays(start).map((day) => <a href={`#week-day-${day}`} key={day} aria-current={day === board.today ? 'date' : undefined}>{dayLabel(day, { weekday: 'short' })}<span>{dayLabel(day, { day: 'numeric' })}</span></a>)}</nav>
-      <div className="weekly-grid" aria-label="Seven-day meal plan">{weekDays(start).map((day) => <article id={`week-day-${day}`} className={`week-day${day === board.today ? ' is-today' : ''}`} key={day} aria-label={dayLabel(day)}>
+      <nav className="week-jump" aria-label="Choose a day">{weekDays(start).map((day) => <button key={day} aria-label={dayLabel(day)} aria-pressed={activeDay === day} onClick={() => { setSelectedDay(day); onDayChange?.(day); }}>{dayLabel(day, { weekday: 'short' })}<span>{dayLabel(day, { day: 'numeric' })}</span></button>)}</nav>
+      {!board.meals.length && <p>No meal slots were returned for this week. <button onClick={() => setRefresh((value) => value + 1)}>Reload weekly meals</button></p>}
+      <div className="weekly-grid" aria-label="Seven-day meal plan">{weekDays(start).map((day) => <article id={`week-day-${day}`} className={`week-day${day === board.today ? ' is-today' : ''}${day === activeDay ? ' is-selected-day' : ''}`} key={day} aria-label={dayLabel(day)}>
         <header className="week-day-heading"><div><h3>{dayLabel(day, { weekday: 'long' })}</h3><span>{dayLabel(day, { day: 'numeric', month: 'short' })}</span></div>{day === board.today && <span className="today-chip">Today</span>}</header>
         <div className="week-day-meals">{slots.map((slot) => {
           const meal = meals.find((meal) => meal.meal_date === day && meal.slot === slot);
           if (!meal) return null;
           const proposed = draft?.menus.find((menu) => menu.date === day && menu.slot === slot);
+          const view = mealPresentation(meal);
           const sample = !draft && !meal.menu.length && board.samples?.find((menu) => menu.date === day && menu.slot === slot);
           const names = sample ? sample.recipe_ids.map((id) => recipes.get(id)?.name).filter(Boolean) : meal.menu.map((dish) => dish.name);
           const key = `${day}-${slot}`;
           const currentChoice = choices.find((menu) => menu.date === day && menu.slot === slot);
           return <section key={slot} className={`week-meal${sample ? ' sample-meal' : ''}${proposed ? ' proposed-meal' : ''}`} aria-label={`${dayLabel(day, { weekday: 'long' })} ${slot}`}>
-            <div className="week-meal-label"><span>{slot}</span><span className="week-meal-state">{meal.skipped ? 'Skipped' : meal.completed_at ? 'Completed' : proposed ? 'Draft' : sample ? 'Example' : names.length ? 'Saved' : 'Open'}</span></div>
-            {meal.skipped ? <p className="week-meal-title">No cooking planned</p> : <><p className="week-meal-title">{names.join(' + ') || 'Choose dishes'}</p><p className="week-meal-meta">{meal.portions} diners · {displayTime(meal.serving_time)}</p>{meal.dietary_rule && <p className="week-rule">{meal.dietary_rule}</p>}{meal.applicable_rules.filter((rule) => rule.category === 'dietary' && rule.strictness === 'required').map((rule) => <p className="week-rule" key={rule.id}>{rule.description}</p>)}{meal.needs_review && <p className="error">Menu needs review</p>}{proposed && <p className="week-reason">{proposed.reason}</p>}</>}
-            {editing === key && currentChoice ? <form className="weekly-edit" onSubmit={(event) => { event.preventDefault(); draftAction('edit'); }}><p className="hint">Replace a dish. The server checks the meal’s rules before updating the preview.</p>{currentChoice.recipe_ids.map((id, index) => <label key={index}>Dish {index + 1}<select aria-label={`Dish ${index + 1}`} value={id} disabled={busy} onChange={(event) => changeDish(day, slot, index, event.target.value)}>{[...recipes.values()].filter((recipe) => recipe.meal_slots.includes(slot)).map((recipe) => <option key={recipe.id} value={recipe.id}>{recipe.name}</option>)}</select></label>)}<div className="button-row"><button className="primary" disabled={busy}>Update preview</button><button type="button" disabled={busy} onClick={() => { setChoices(draft.menus); setEditing(null); }}>Cancel</button></div></form> : proposed ? <button className="week-meal-action" disabled={busy || editing !== null} onClick={() => setEditing(key)}>Edit suggestion</button> : <button className="week-meal-action" disabled={busy} onClick={() => openMeal(day, slot)}>{meal.skipped ? 'Edit meal' : names.length && !sample ? 'View meal' : cook ? 'Choose dishes' : 'Edit meal'}</button>}
+            <div className="week-meal-label"><span>{slot}</span><span className="week-meal-state">{view.noCooking ? 'No cooking needed' : meal.completed_at ? 'Completed' : proposed ? 'Draft' : sample ? 'Example' : names.length ? 'Saved' : 'Menu pending'}</span></div>
+            {view.noCooking ? <p className="week-meal-title">{view.eatingOut ? 'Eating out · No cooking needed' : 'No meal needed'}</p> : <><p className="week-meal-title">{names.join(' + ') || 'Menu pending'}</p><p className="week-meal-meta">{meal.portions} diners · {displayTime(meal.serving_time)}</p>{view.dietary.map((rule) => <p className="week-rule" key={rule}>{rule}</p>)}{!names.length && !cook && <p className="week-reason">Your cook hasn’t chosen the dishes yet.</p>}{meal.needs_review && <p className="error">Menu needs review</p>}{proposed && <p className="week-reason">{proposed.reason}</p>}</>}
+            {editing === key && currentChoice ? <form className="weekly-edit" onSubmit={(event) => { event.preventDefault(); draftAction('edit'); }}><p className="hint">Replace a dish. The server checks the meal’s rules before updating the preview.</p>{currentChoice.recipe_ids.map((id, index) => <label key={index}>Dish {index + 1}<select aria-label={`Dish ${index + 1}`} value={id} disabled={busy} onChange={(event) => changeDish(day, slot, index, event.target.value)}>{[...recipes.values()].filter((recipe) => recipe.meal_slots.includes(slot)).map((recipe) => <option key={recipe.id} value={recipe.id}>{recipe.name}</option>)}</select></label>)}<div className="button-row"><button className="primary" disabled={busy}>Update preview</button><button type="button" disabled={busy} onClick={() => { setChoices(draft.menus); setEditing(null); }}>Cancel</button></div></form> : proposed ? <button className="week-meal-action" disabled={busy || editing !== null} onClick={() => setEditing(key)}>Edit suggestion</button> : <button className="week-meal-action" disabled={busy} onClick={() => openMeal(day, slot)}>{!view.noCooking && view.pending && cook ? 'Choose dishes' : 'View meal'}</button>}
           </section>;
         })}</div>
       </article>)}</div>

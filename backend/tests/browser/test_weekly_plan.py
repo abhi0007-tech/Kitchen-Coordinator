@@ -22,6 +22,7 @@ class WeeklyModel:
 def show_week(page):
     page.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Weekly plan', exact=True).click()
     page.get_by_label('Week of', exact=True).fill('2026-11-30')
+    page.get_by_role('navigation', name='Choose a day').get_by_role('button', name='Saturday, 5 Dec', exact=True).click()
     expect(page.get_by_role('article', name='Saturday, 5 Dec')).to_be_visible()
 
 
@@ -47,6 +48,7 @@ def test_weekly_draft_edit_confirm_shared_refresh_and_attendance(browser_app, pa
     assert owner.context.request.get(meal_url).json()['menu'] == []
     saturday = cook.get_by_role('region', name='Saturday dinner', exact=True)
     expect(saturday).to_contain_text('Dal tadka + Jeera rice')
+    cook.get_by_role('navigation', name='Choose a day').get_by_role('button', name='Monday, 30 Nov', exact=True).click()
     monday = cook.get_by_role('region', name='Monday breakfast', exact=True)
     monday.get_by_role('button', name='Edit suggestion').click()
     monday.get_by_label('Dish 1', exact=True).select_option(label='Besan chilla')
@@ -61,9 +63,10 @@ def test_weekly_draft_edit_confirm_shared_refresh_and_attendance(browser_app, pa
     saved.get_by_role('button', name='View meal', exact=True).click()
     expect(owner.locator('.saved-menu')).to_contain_text('600 g')
     expect(owner.locator('.saved-menu')).to_contain_text('900 g')
+    owner.get_by_role('button', name='Edit dinner details', exact=True).click()
     owner.get_by_label('Guests in addition to household members', exact=True).fill('6')
     owner.get_by_role('button', name='Save meal', exact=True).click()
-    expect(owner.locator('.meal-card[aria-pressed=true]')).to_contain_text('10')
+    expect(owner.get_by_role('status').filter(has_text='10 portions')).to_be_visible()
     cook.reload()
     show_week(cook)
     expect(cook.get_by_role('region', name='Saturday dinner', exact=True)).to_contain_text('10 diners')
