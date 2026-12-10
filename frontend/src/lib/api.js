@@ -30,7 +30,7 @@ export async function api(path, { body, ...options } = {}) {
   const changedHousehold = path.match(/^\/households\/(\d+)(?:\/|$)/);
   const method = (options.method || 'GET').toUpperCase();
   if (changedHousehold && !['GET', 'HEAD'].includes(method) &&
-      (!path.includes('/assistant/') || path.endsWith('/confirm'))) {
+      (!path.includes('/assistant/') && !path.includes('/weekly-plan/drafts') || path.endsWith('/confirm'))) {
     window.dispatchEvent(new CustomEvent('kitchen-data-saved', { detail: { householdId: Number(changedHousehold[1]) } }));
   }
   return data;

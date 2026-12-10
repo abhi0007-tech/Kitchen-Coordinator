@@ -19,9 +19,14 @@ def sign_in(page, app, role):
     if role == 'cook':
         page.get_by_label('Active household').select_option(str(app['household_id']))
     expect(page.get_by_role('heading', name=app['name'], exact=True)).to_be_visible()
-    expect(page.get_by_role('heading', name='Saved meals to pick up')).to_be_visible()
+    expect(page.get_by_role('heading', name='What\u2019s cooking this week?')).to_be_visible()
     if role == 'cook':
         page.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Today & Tomorrow').click()
+
+
+def start_here(page):
+    page.get_by_role('navigation', name='Kitchen screens').get_by_text('More kitchen tools', exact=True).click()
+    page.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Start here', exact=True).click()
 
 
 def open_calendar(page):
@@ -45,14 +50,15 @@ def test_start_here_explains_roles_and_keeps_secondary_tools_reachable(browser_a
     expect(owner.get_by_role('heading', name='From “who’s home?” to “dinner’s ready.”')).to_be_visible()
     expect(owner.get_by_role('button', name='Try demo', exact=True)).to_be_visible()
     sign_in(owner, browser_app, 'owner')
+    start_here(owner)
     expect(owner.get_by_role('list', name='How your kitchen works').get_by_role('listitem')).to_have_count(3)
     owner.get_by_role('button', name='Open meal calendar').click()
     expect(owner.get_by_label('Choose a date')).to_be_visible()
-    owner.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Start here').click()
+    start_here(owner)
     owner.get_by_role('button', name='Food preferences', exact=True).click()
     expect(owner.locator('.more-tools')).to_have_attribute('open', '')
     sign_in(cook, browser_app, 'cook')
-    cook.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Start here').click()
+    start_here(cook)
     expect(cook.get_by_role('heading', name='Your next meal, made manageable.')).to_be_visible()
     for width in [320, 390, 820, 1280]:
         cook.set_viewport_size({'width': width, 'height': 900})

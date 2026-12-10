@@ -30,7 +30,8 @@ test('saved kitchen events refresh only the affected household, without includin
     await api('/households/7/meals/2030-01-05/dinner', { method: 'PUT', body: { guest_count: 8 } });
     await api('/households/7/pantry', { method: 'PUT', body: { quantity: '500' } });
     await api('/households/7/assistant/drafts/1/confirm', { method: 'POST', body: {} });
-    assert.equal(events.length, 3);
+    await api('/households/7/weekly-plan/drafts/2/confirm', { method: 'POST', body: {} });
+    assert.equal(events.length, 4);
     for (const event of events) {
       assert.equal(event.type, 'kitchen-data-saved');
       assert.deepEqual(event.detail, { householdId: 7 });
@@ -39,6 +40,9 @@ test('saved kitchen events refresh only the affected household, without includin
     await api('/households/7/groceries');
     await api('/households/7/assistant/drafts', { method: 'POST', body: {} });
     await api('/households/7/assistant/drafts/1/discard', { method: 'POST', body: {} });
+    await api('/households/7/weekly-plan/drafts', { method: 'POST', body: {} });
+    await api('/households/7/weekly-plan/drafts/2', { method: 'PATCH', body: {} });
+    await api('/households/7/weekly-plan/drafts/2/discard', { method: 'POST', body: {} });
     await api('/auth/logout', { method: 'POST', body: {} });
     assert.equal(events.length, 0);
     globalThis.fetch = async () => new Response(JSON.stringify({ detail: 'Conflict' }), { status: 409 });
