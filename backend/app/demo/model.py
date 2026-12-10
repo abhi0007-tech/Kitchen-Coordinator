@@ -11,6 +11,8 @@ class DemoModel:
     mode = 'demo'
 
     def complete(self, schema, instructions, payload):
+        if schema.__name__ == 'WeeklyOutput':
+            return schema(menus=weekly_example(payload))
         if schema.__name__ == 'MenuOutput':
             menus = []
             for meal in payload['planning']['meals']:
@@ -86,5 +88,30 @@ class DemoModel:
                                       'desired_servings': int(servings.group(1)) if servings else None,
                                       'dietary_tags': ['vegetarian'] if 'vegetarian' in text else []})
         return schema(meals=meals, menu_requests=menu_requests, pantry=pantry)
+
+
+def weekly_example(payload):
+    """Explicit sample menus; never substituted for a failed live LLM call."""
+    catalog = {r['id']: r for r in payload['catalog']}
+    starches = {'jeera-rice', 'whole-wheat-roti'}
+    menus = []
+    for index, target in enumerate(payload['targets']):
+        eligible = [catalog[r] for r in target['eligible_ids']]
+        mains = [r for r in eligible if r['slug'] not in starches] or eligible
+        seasonal = [r for r in mains if payload['guide']['season'] in r['season_hints']]
+        # Alternate seasonal dishes with the wider collection for variety.
+        choices = seasonal if seasonal and index % 2 == 0 else mains
+        if payload['guide']['region'] == 'South India' and target['slot'] == 'breakfast' and index % 3 == 0:
+            choices = [r for r in mains if r['slug'] == 'idli-sambar'] or choices
+        first = choices[index % len(choices)]
+        chosen = [first]
+        if target['slot'] != 'breakfast' and first['slug'] != 'vegetable-khichdi':
+            side = next((r for r in eligible if r['slug'] == ('jeera-rice' if index % 2 else 'whole-wheat-roti')
+                         and first['total_minutes'] + r['total_minutes'] <= payload['available_minutes']), None)
+            if side:
+                chosen.append(side)
+        menus.append({'date': target['date'], 'slot': target['slot'], 'recipe_ids': [r['id'] for r in chosen],
+                      'reason': 'Sample Indian menu matching this meal’s dietary checks and preparation limit.'})
+    return menus
 
 

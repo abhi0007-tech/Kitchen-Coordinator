@@ -264,7 +264,7 @@ def test_recipe_seed_is_repeatable_and_does_not_mutate_bases(database):
         seed_recipes(db)
         db.commit()
         assert recipe_collection(db) == before
-        assert db.scalar(select(func.count()).select_from(Recipe)) == 5
+        assert db.scalar(select(func.count()).select_from(Recipe)) == 15
         dal = next(recipe for recipe in before if recipe["slug"] == "dal-tadka")
         rice = next(recipe for recipe in before if recipe["slug"] == "jeera-rice")
         assert dal["base_servings"] == "4" and dal["total_minutes"] == 40

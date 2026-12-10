@@ -40,7 +40,7 @@ def list_drafts(household_id: int, user: User = Depends(current_user), db: Sessi
     return [{'id': row.id, 'status': row.status, 'context': row.context, 'updated_at': row.updated_at}
             for row in db.scalars(select(AssistantDraft).where(AssistantDraft.household_id == household_id,
                 AssistantDraft.user_id == user.id, AssistantDraft.status.in_(['preview', 'clarifying']))
-                .order_by(AssistantDraft.updated_at.desc()).limit(10))]
+                .order_by(AssistantDraft.updated_at.desc()).limit(10)) if row.context.get('kind') != 'weekly']
 
 
 @router.get('/drafts/{draft_id}')
@@ -55,7 +55,7 @@ def message(household_id: int, data: MessageInput, now: datetime = Depends(curre
     prior = db.scalar(select(AssistantDraft).where(AssistantDraft.household_id == household_id,
                       AssistantDraft.user_id == user.id, AssistantDraft.client_key == str(data.client_key)))
     if prior:
-        if prior.messages[0]['content'] != data.message or {k: v for k, v in prior.context.items() if not k.startswith('_')} != data.context.model_dump(mode='json'):
+        if prior.context.get('kind') == 'weekly' or prior.messages[0]['content'] != data.message or {k: v for k, v in prior.context.items() if not k.startswith('_')} != data.context.model_dump(mode='json'):
             raise HTTPException(409, 'This message key is already used. Start a new request.')
         return view(db, prior)
     household = db.get(Household, household_id)
@@ -77,7 +77,7 @@ def message(household_id: int, data: MessageInput, now: datetime = Depends(curre
     prior = db.scalar(select(AssistantDraft).where(AssistantDraft.household_id == household_id,
                       AssistantDraft.user_id == user.id, AssistantDraft.client_key == str(data.client_key)))
     if prior:
-        if prior.messages[0]['content'] != data.message or {k: v for k, v in prior.context.items() if not k.startswith('_')} != data.context.model_dump(mode='json'):
+        if prior.context.get('kind') == 'weekly' or prior.messages[0]['content'] != data.message or {k: v for k, v in prior.context.items() if not k.startswith('_')} != data.context.model_dump(mode='json'):
             raise HTTPException(409, 'This message key is already used.')
         return view(db, prior)
     prepare(db, row, user, intent, steps, now, question)

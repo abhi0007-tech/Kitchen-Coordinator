@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
 from app.core.quantities import decimal_text
+from app.features.recipes.indian_catalog import INDIAN_RECIPES, planning_hints
 from app.features.recipes.models import Recipe, RecipeIngredient
 
 
@@ -34,6 +35,9 @@ SEED_RECIPES = [
 ]
 
 
+SEED_RECIPES += INDIAN_RECIPES
+
+
 def seed_recipes(db):
     # Insert new seed recipes only; never rewrite base quantities or saved menus.
     # ON CONFLICT also makes simultaneous seed runs safe.
@@ -57,6 +61,7 @@ def recipe_collection(db):
             "name": item.name, "quantity": decimal_text(item.quantity), "unit": item.unit,
         })
     return [{
+        **planning_hints(recipe.slug),
         "id": recipe.id, "slug": recipe.slug, "name": recipe.name, "dietary_tags": recipe.dietary_tags,
         "base_servings": decimal_text(recipe.base_servings), "prep_minutes": recipe.prep_minutes,
         "cook_minutes": recipe.cook_minutes, "total_minutes": recipe.prep_minutes + recipe.cook_minutes,

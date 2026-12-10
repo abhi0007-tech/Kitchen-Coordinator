@@ -24,7 +24,7 @@ def find_draft(db, household_id, user, draft_id):
     require_household(household_id, user, db, action='assistant.use')
     row = db.scalar(select(AssistantDraft).where(AssistantDraft.id == draft_id,
                     AssistantDraft.household_id == household_id, AssistantDraft.user_id == user.id))
-    if row is None:
+    if row is None or row.context.get('kind') == 'weekly':
         raise HTTPException(404, 'Draft not found.')
     return row
 

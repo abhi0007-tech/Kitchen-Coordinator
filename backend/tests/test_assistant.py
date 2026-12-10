@@ -114,7 +114,9 @@ def test_validated_vegetarian_menu_prices_scaling_schedule_and_review(clients, m
     assert response.status_code == 201, response.text
     draft = response.json()
     assert draft['steps'] == ['Household Request Agent', 'Meal Planning Agent']
-    assert len(model.calls[-1][2]['planning']['meals'][0]['candidates']) == 3
+    eligible = model.calls[-1][2]['planning']['meals'][0]['candidates']
+    catalog = cook.get(base(cook) + '/recipes').json()
+    assert {r['id'] for r in eligible} == {r['id'] for r in catalog if 'vegetarian' in r['dietary_tags']}
     after = draft['preview']['meals'][0]['after']
     catalog = cook.get(base(cook) + '/recipes').json()
     assert all(r['id'] in {r['id'] for r in catalog} for r in after['menu'])

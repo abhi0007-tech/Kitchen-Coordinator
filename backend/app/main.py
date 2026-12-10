@@ -17,6 +17,7 @@ from app.features.groceries.routes import router as groceries_router
 from app.features.pantry.routes import router as pantry_router
 from app.features.groceries.purchasing_routes import router as purchasing_router
 from app.ai.routes import router as assistant_router
+from app.ai.weekly_routes import router as weekly_router
 from app.demo.routes import router as demo_router
 
 
@@ -38,6 +39,7 @@ app.include_router(groceries_router)
 app.include_router(pantry_router)
 app.include_router(purchasing_router)
 app.include_router(assistant_router)
+app.include_router(weekly_router)
 app.include_router(demo_router)
 
 
