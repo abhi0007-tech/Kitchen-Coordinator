@@ -69,13 +69,27 @@ The separate Friday/Saturday allocation test still checks 150 g + 900 g demand,
 100 g after the attendance edit. The isolated 200 g/base-four recipe acceptance
 case also remains covered: 600 g required, 250 g stock, 350 g shortage.
 
-The second browser test revokes the cook's assignment while their schedule is
-open, verifies the next request is denied, checks that the UI clears the
+A browser test revokes the cook's assignment while their schedule is
+open, verifies a new request is denied, checks that returning focus clears the
 household data, and confirms the owner's access remains valid. These are
 browser-emulated phone checks, not physical-device tests.
 
-A third browser test resizes the purchase date controls from 320 to 820 px.
+Another browser test resizes the purchase date controls from 320 to 820 px.
 It covers the native date-input overflow found when introducing Linux CI.
+
+The Start here test checks role-specific orientation, navigation to the meal
+form and schedule, secondary tools, and widths from 320 to 1280 px. Optional
+assistant controls remain expandable while the manual form stays usable.
+
+`tests/browser/test_guided_demo.py` exercises the separate, four-step demo UI
+using the explicit offline `DemoModel` and real LangGraph workflow. It verifies
+that previewing leaves four saved diners, confirmation saves twelve, the cook
+saves dal and rice, and the shared rice shortage changes from 250 g to 100 g
+after the guest edit. It also checks tour-step/session persistence, automatic
+demo role switching, pantry disclosure controls, and a second isolated session.
+Both the scenario clock and authentication clock are fixed in browser tests;
+the demo login cannot expire because the test date is in the past. Production
+authentication and the production calendar clock are unchanged.
 
 ## Focused coverage
 

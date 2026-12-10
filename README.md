@@ -1,5 +1,8 @@
 # Kitchen Coordinator
 
+[Live app](https://kitchen-coordinator-demo.onrender.com) ·
+[80-second walkthrough](docs/reviewer-walkthrough.md)
+
 A full-stack meal planning app that connects a household and its cook through
 one shared calendar, ingredient plan, and grocery list.
 
@@ -11,6 +14,8 @@ Built with **React, FastAPI, PostgreSQL, and LangGraph**.
 
 ## Features
 
+- **Guided first use:** a role-specific Start here page, a short path from meal
+  plan to groceries, and optional tools revealed when needed.
 - **Household meal calendar:** manage diners, absences, guests, skipped meals,
   party times, budgets, and dietary requirements.
 - **Recipe planning:** validate mandatory dietary rules, scale each dish to the
@@ -82,26 +87,35 @@ fallback when the provider is unavailable.
 
 ## Try the demo
 
-Run the app locally, then select **Try demo** in the lower-right corner. No account
-is needed. The session includes Anita, Rahul, Meera, and Arjun, with Priya as the
-assigned cook. Use the **Household / Cook** buttons to switch roles.
+Select **Try demo** in the lower-right corner. No account is needed. Your private
+session includes Anita, Rahul, Meera, and Arjun, with Priya as the assigned cook.
+The four-step guide opens the right screen and switches demo roles for you.
+The **Household / Cook** buttons also let you explore either side directly.
 
-1. **Household → Saturday dinner → Use Saturday example → Preview request.**
+1. **Plan → Open household request → Use Saturday example → Preview request.**
    Review eight additional guests, a vegetarian dinner at 7 PM, and a ₹3,000
    budget. Confirm the change from **4 to 12 diners**.
-2. **Cook → Saturday dinner.** Select **Dal tadka**, then **Jeera rice**, and
+2. **Show walkthrough → Menu → Open cook’s menu.** Add **Dal tadka**, then **Jeera rice**, and
    save the menu. The backend calculates **600 g dal**, **900 g rice**, and
    **6 g cumin**. Estimated starts are **5:55 PM** and **6:35 PM**.
-3. **Check ingredients → Open grocery list.** Friday already needs 150 g rice.
+3. **Show walkthrough → Groceries → Open shared grocery list.** Friday already needs 150 g rice.
    With 500 g on hand and a 300 g delivery due Saturday at 5 PM, the shared
    list shows **250 g rice to buy**.
-4. **Household → Saturday dinner.** Change additional guests from eight to six
+4. **Show walkthrough → Revise → Edit Saturday guests.** Change additional guests from eight to six
    and save. Both roles now show **10 diners**, the saved menu needs **750 g
    rice**, and the shared purchase quantity becomes **100 g**.
-5. Refresh to check persistence. Select **Try a clarification** and answer
-   “eight total” to explore the assistant's preview flow.
+   Reopen the guide and select **View revised grocery list** to see the result.
+5. Refresh to check persistence. The tour remembers your selected step and shows
+   saved diners, menu, rice demand, and shopping quantity from the backend. In the
+   calendar's **Plan with a message** section, select **New request** if needed,
+   then **Try a clarification**, preview, and answer “eight total.” Discard that
+   draft if you want to keep the saved dinner unchanged.
 
-The banner displays explicit Friday/Saturday scenario dates. Use separate
+The guide displays explicit Friday/Saturday scenario dates. Its summaries use
+the same meal and grocery endpoints as the dashboards; following a tour step
+does not automatically save or reset kitchen data. **More kitchen tools** opens
+food preferences and purchases. Party costs and approval live under **Party
+budget & owner approval** in the meal detail. Use separate
 browser profiles or normal/private sessions to explore independent demo
 households; tabs in one profile share the same session.
 
@@ -153,9 +167,10 @@ under the database lock before serving the built app and API on port 8001. The d
 ## Tests
 
 Tests use synthetic households in a disposable PostgreSQL schema. The default
-suite blocks external provider HTTP and uses fake models. Three Chromium tests
-drive the built React app and real FastAPI server with separate owner/cook
-sessions at phone width, including party approval, purchases and revoked access.
+suite blocks external provider HTTP and uses fake models. Chromium tests drive
+the built React app and real FastAPI server with separate owner/cook sessions,
+including the guided demo, party approval, purchases, revoked access, and layouts
+from 320 px phones to desktop widths.
 
 First install `backend/requirements-dev.txt`, build the frontend with
 `npm.cmd run build` from `frontend/`, and install the test browser from
