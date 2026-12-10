@@ -15,7 +15,7 @@ export default function DemoEntry({ onSignIn, disabled = false, onBusyChange }) 
   }
   return <aside className="demo-entry" aria-label="Try Kitchen Coordinator">
     {error && <p role="alert" className="error">{error}</p>}
-    <button className="demo-entry-button" type="button" aria-describedby={descriptionId} disabled={disabled || busy} onClick={openDemo}>{busy ? 'Opening demo…' : 'Try demo'}</button>
+    <span className="demo-entry-caption">Explore a sample kitchen</span><button className="demo-entry-button" type="button" aria-describedby={descriptionId} disabled={disabled || busy} onClick={openDemo}>{busy ? 'Opening demo…' : 'Try demo'}</button>
     <p id={descriptionId} className="demo-entry-description">Your own four-person kitchen. Switch between Household and Cook, with saved edits kept on refresh. No account needed. Demo access lasts seven days.</p>
   </aside>;
 }

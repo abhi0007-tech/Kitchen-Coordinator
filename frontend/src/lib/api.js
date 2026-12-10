@@ -17,8 +17,7 @@ export async function api(path, { body, ...options } = {}) {
     if (error.name === 'AbortError') throw error;
     throw new ApiError('Connection unavailable. Please try again.', 0);
   }
-  if (response.status === 204) return null;
-  const data = await response.json().catch(() => ({}));
+  const data = response.status === 204 ? null : await response.json().catch(() => ({}));
   if (!response.ok) {
     if (response.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event('session-expired'));
     const householdMatch = path.match(/^\/households\/(\d+)(?:\/|$)/);
@@ -27,6 +26,12 @@ export async function api(path, { body, ...options } = {}) {
     }
     const detail = Array.isArray(data.detail) ? data.detail.map((item) => item.msg).join(' ') : data.detail;
     throw new ApiError(typeof detail === 'object' ? detail.message || 'Refresh to review the current version.' : detail || 'Unable to save this change. Please try again.', response.status, detail);
+  }
+  const changedHousehold = path.match(/^\/households\/(\d+)(?:\/|$)/);
+  const method = (options.method || 'GET').toUpperCase();
+  if (changedHousehold && !['GET', 'HEAD'].includes(method) &&
+      (!path.includes('/assistant/') || path.endsWith('/confirm'))) {
+    window.dispatchEvent(new CustomEvent('kitchen-data-saved', { detail: { householdId: Number(changedHousehold[1]) } }));
   }
   return data;
 }

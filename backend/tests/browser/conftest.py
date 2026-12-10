@@ -28,6 +28,12 @@ NOW = datetime(2026, 12, 3, 6, tzinfo=timezone.utc)
 PASSWORD = 'synthetic-browser-password'
 
 
+class BrowserDateTime(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return NOW.astimezone(tz) if tz else NOW.replace(tzinfo=None)
+
+
 class NoProvider:
     mode = 'demo'
 
@@ -39,6 +45,9 @@ class NoProvider:
 def browser_app(test_engine, monkeypatch):
     assert (frontend_dist / 'index.html').is_file(), 'Run npm.cmd run build in frontend/ first'
     monkeypatch.setenv('COOKIE_SECURE', 'false')
+    # Demo logins expire on the scenario clock. Keep authentication on that
+    # clock too, so a fixed demo date does not become an expired session later.
+    monkeypatch.setattr('app.core.auth.datetime', BrowserDateTime)
     suffix = uuid4().hex
     with Session(test_engine) as db:
         home = Household(name=f'Browser kitchen {suffix[:8]}', timezone='Asia/Kolkata')

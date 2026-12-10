@@ -31,11 +31,11 @@ export default function KitchenOverview({ household, navigate, openMeal }) {
   const saved = schedule?.days.flatMap((day) => day.meals).filter((meal) => meal.id && !meal.skipped && !meal.completed_at) || [];
   return <section aria-labelledby="overview-title">
     <div className="overview-intro"><p className="eyebrow">Start here · {cook ? 'Cook' : 'Household'}</p>
-      <h2 id="overview-title">{cook ? 'Your next meal, made manageable.' : 'A shared plan. A calmer kitchen.'}</h2>
-      <p className="muted">{cook ? 'The household sets the plan. You choose the dishes, check ingredients, and prepare the meal.' : 'Tell your cook who is eating and when. They handle the menu and ingredients. You both stay in sync.'}</p>
+      <h2 id="overview-title">{household.demo ? 'Explore at your own pace.' : cook ? 'Your next meal, made manageable.' : 'A shared plan. A calmer kitchen.'}</h2>
+      <p className="muted">{household.demo ? 'Use the guided tour above, or open a saved meal below. The navigation also lets you explore every screen directly.' : cook ? 'The household sets the plan. You choose the dishes, check ingredients, and prepare the meal.' : 'Tell your cook who is eating and when. They handle the menu and ingredients. You both stay in sync.'}</p>
     </div>
-    <ol className="journey-cards" aria-label="How your kitchen works">{paths[cook ? 'cook' : 'household'].map(([number, title, description, action, screen]) =>
-      <li className="panel journey-card" key={number}><span className="step-number" aria-hidden="true">{number}</span><h3>{title}</h3><p className="muted">{description}</p><button onClick={() => navigate(screen)}>{action}<span aria-hidden="true"> →</span></button></li>)}</ol>
+    {!household.demo && <ol className="journey-cards" aria-label="How your kitchen works">{paths[cook ? 'cook' : 'household'].map(([number, title, description, action, screen]) =>
+      <li className="panel journey-card" key={number}><span className="step-number" aria-hidden="true">{number}</span><h3>{title}</h3><p className="muted">{description}</p><button onClick={() => navigate(screen)}>{action}<span aria-hidden="true"> →</span></button></li>)}</ol>}
     <section className="panel upcoming-panel" aria-labelledby="upcoming-title"><div className="section-heading"><div><p className="eyebrow">{household.demo ? 'Your demo scenario' : 'The next two days'}</p><h3 id="upcoming-title">Saved meals to pick up</h3></div><button onClick={() => setRefresh((n) => n + 1)}>Refresh meals</button></div>
       {error && <p className="error" role="alert">{error}</p>}
       {!schedule && !error && <p role="status">Loading your meals…</p>}
