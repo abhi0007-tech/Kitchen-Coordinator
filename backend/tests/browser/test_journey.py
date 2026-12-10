@@ -85,7 +85,7 @@ def test_two_roles_purchase_retry_and_headcount_change(browser_app, pages):
     owner.get_by_text('Plan with a message', exact=True).click()
     owner.get_by_label('Guests in addition to household members', exact=True).fill('8')
     owner.get_by_label('Make this meal a party').check()
-    owner.get_by_label('Serving time (required for a party)').fill('19:00')
+    expect(owner.locator('input[type=time]')).to_have_count(0)
     owner.get_by_label('Meal-specific dietary rule').fill('Vegetarian')
     owner.get_by_label('Vegetarian', exact=True).check()
     owner.get_by_role('button', name='Save meal', exact=True).click()

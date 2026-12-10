@@ -36,3 +36,8 @@
 @media (max-width: 820px) { .day-meals { grid-template-columns: minmax(0, 1fr); } .daily-meal { padding: 20px; } }
 @media (max-width: 560px) { .day-plan-heading { align-items: center; gap: 10px; } .day-plan-heading > button { font-size: .75rem; padding: 8px; } .day-plan-heading h2 { font-size: 1.4rem; } .day-controls .hint { width: 100%; margin: 0; } .daily-meal-top { margin-bottom: 10px; } .daily-meal h3 { font-size: 1.5rem; } .kitchen-app .app-header { padding-bottom: 12px; } .kitchen-app .household-switcher { font-size: .75rem; } .kitchen-app .page-heading { gap: 10px; } .kitchen-app .household-switcher select { min-height: 40px; margin-top: 4px; } .kitchen-app .kitchen-navigation { margin: 12px 0 18px; } .kitchen-app .kitchen-navigation .tabs button { padding: 8px; min-height: 40px; } }
 @media (max-width: 560px) { .kitchen-app .account { flex-direction: row; gap: 0; } .kitchen-app .account > span { display: none; } }
+/* Household choices stay separate from the confirmed cooking plan. */
+.dish-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: .65rem; margin-bottom: 1rem; }
+.dish-options > label { padding: .8rem; border: 1px solid var(--border, #d7e0da); border-radius: .75rem; align-items: flex-start; }
+.dish-options .hint { display: block; }
+.household-dish-request { padding: 1rem; margin: 1rem 0; background: #eff6ed; color: #243a2a; border: 1px solid #b9cdb4; border-radius: .75rem; }

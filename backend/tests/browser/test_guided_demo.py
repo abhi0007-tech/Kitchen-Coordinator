@@ -82,7 +82,7 @@ def test_guided_demo_confirms_scales_and_revises_without_reseeding(browser_app, 
 
     page.get_by_role('button', name='Open household request', exact=True).click()
     page.get_by_role('button', name='Use Saturday example', exact=True).click()
-    page.get_by_role('button', name='Preview request', exact=True).click()
+    page.get_by_role('button', name='Review request', exact=True).click()
     expect(page.locator('.preview-headline')).to_contain_text('12 diners')
     assert page.context.request.get(meal_url).json()['portions'] == 4
     saved_value(page, 'Diners', '4')

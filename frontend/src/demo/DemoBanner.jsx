@@ -5,7 +5,7 @@ import { useDemoProgress } from './useDemoProgress.js';
 import './demo.css';
 
 const steps = [
-  { label: 'Plan', role: 'household', title: 'Invite eight guests for Saturday dinner', description: 'Open the household request, select “Use Saturday example,” and preview it. Review 12 diners, vegetarian food, 7 PM, and a ₹3,000 budget. Confirm to save.', action: 'Open household request' },
+  { label: 'Plan', role: 'household', title: 'Invite eight guests for Saturday dinner', description: 'Open the household request, select “Use Saturday example,” and review it. Review 12 diners, vegetarian food, 7 PM, and a ₹3,000 budget. Confirm to save.', action: 'Open household request' },
   { label: 'Menu', role: 'cook', title: 'Choose what the cook will prepare', description: 'Add Dal tadka first, then Jeera rice, and save the menu. For 12 diners, look for 600 g dal, 900 g rice, and estimated starts of 5:55 PM and 6:35 PM.', action: 'Open cook’s menu' },
   { label: 'Groceries', role: 'cook', title: 'See why only 250 g rice is missing', description: 'Friday needs 150 g and Saturday needs 900 g. The starting pantry has 500 g rice, with 300 g arriving before Saturday’s cooking time. The shared list should show 250 g to buy.', action: 'Open shared grocery list' },
   { label: 'Revise', role: 'household', title: 'Change the plan. See everything follow.', description: 'Change Saturday’s additional guests from 8 to 6 and save. The menu stays; 10 diners now need 750 g rice, and the shared list drops to 100 g to buy.', action: 'Edit Saturday guests' },

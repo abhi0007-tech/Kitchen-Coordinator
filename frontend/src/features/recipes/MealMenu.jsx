@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { SavedMenu } from './SavedMenu.jsx';
 import { api } from '../../lib/api.js';
+import DishRequest from '../meal-planning/DishRequest.jsx';
 
 export default function MealMenu({ meal, householdId, canPlan, onSaved, onReload }) {
   const [recipes, setRecipes] = useState(null);
@@ -33,6 +34,7 @@ export default function MealMenu({ meal, householdId, canPlan, onSaved, onReload
   }
   return <section className="meal-menu" aria-label="Meal menu">
     <div className="section-heading"><div><p className="eyebrow">{canPlan ? 'Next · Choose what to cook' : 'Planned by your cook'}</p><h3>Menu & ingredients</h3></div>{canPlan && meal.menu.length > 0 && <button type="button" aria-expanded={editing} onClick={() => setEditing(!editing)}>{editing ? 'Close dish selection' : 'Change dishes'}</button>}</div>
+    {canPlan && <DishRequest householdId={householdId} meal={meal} cook onUse={(ids) => { setSelected(ids); setEditing(true); setNotice('Requested dishes selected. Review and save the menu.'); }} />}
     <SavedMenu meal={meal} />
     {canPlan && editing && <form onSubmit={save}>
       <fieldset disabled={busy || meal.skipped || !!meal.completed_at}>
