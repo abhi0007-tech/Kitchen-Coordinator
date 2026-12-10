@@ -28,7 +28,7 @@ export default function AssistantPanel({ household, context, onApplied }) {
     setBusy(true); setError(''); setNotice('');
     try {
       const result = await api(base + path, { method, body }); setDraft(result); setEditing(null);
-      if (result.status === 'confirmed') { setNotice('Draft confirmed. Read-only menu suggestions still need the cook to save them.'); onApplied(); }
+      if (result.status === 'confirmed') { setNotice(result.preview.menus?.some((menu) => !menu.apply) ? 'Request confirmed. Suggested dishes still need the cook to save the menu.' : 'Changes confirmed and saved. Both roles will see the updated kitchen plan.'); onApplied(); }
       if (result.status === 'discarded') setNotice('Draft discarded. Saved kitchen data was not changed.');
       return result;
     } catch (e) { setError(e.message); if (e.detail?.current) { setDraft(e.detail.current); setEditing(null); } return null; }
@@ -46,11 +46,13 @@ export default function AssistantPanel({ household, context, onApplied }) {
   function startNew() { setDraft(null); setEditing(null); setMessage(''); setKey(newKey()); setError(''); setNotice(''); }
   return <section className="panel assistant-panel" aria-labelledby="assistant-title">
     <div className="section-heading"><div><p className="eyebrow">Message · review · confirm</p><h3 id="assistant-title">Kitchen assistant</h3></div>{draft && <button disabled={busy} onClick={startNew}>New request</button>}</div>
-    <p className="hint">Dates use {household.timezone}. {context.meal_date && `Selected: ${context.meal_date} ${context.slot || ''}. `}{requestDateHint(household)} Nothing is saved to the kitchen until you confirm.</p>
+    <ol className="assistant-steps" aria-label="Request steps"><li>1 · Write</li><li>2 · Review</li><li>3 · Confirm</li></ol>
+    <p className="hint">Nothing changes until you confirm. {context.meal_date && `Selected meal: ${context.meal_date} ${context.slot || ''}.`}</p>
+    <details><summary>How dates and requests work</summary><p className="hint">Dates use {household.timezone}. {requestDateHint(household)} Resolved dates and values appear in the preview. You can edit or discard it before saving.</p></details>
     {!draft && <DemoAssistantExamples household={household} busy={busy} onSelect={(value) => { setMessage(value); setKey(newKey()); }} />}
     {config && !config.available && <p className="review-message">The assistant is not configured. You can continue using every manual form.</p>}
     {config?.mode === 'demo' && <p className="badge review">Offline demo responses</p>}
-    {error && <p className="error" role="alert">{error}</p>}{notice && <p className="success" role="status">{notice}</p>}
+    {error && <p className="error" role="alert">{error}<span className="hint">You can still use the manual {context.surface === 'pantry' ? 'pantry checks' : 'meal form'} on this screen.</span></p>}{notice && <p className="success" role="status">{notice}</p>}
     {!draft && <><form onSubmit={submit}><fieldset disabled={busy || config?.available === false}><label>Your request<textarea required maxLength={4000} rows={3} value={message} onChange={(e) => { setMessage(e.target.value); setKey(newKey()); }} placeholder={household.role === 'household' ? 'Rahul and I are out Friday dinner. Add 8 guests Saturday at 7 PM, vegetarian, budget ₹3,000.' : context.surface === 'pantry' ? 'I checked the container and there is 500 g of rice left.' : 'Suggest a vegetarian menu for this dinner.'} /></label><button className="primary">{busy ? 'Preparing draft…' : 'Preview request'}</button></fieldset></form>
       {pending.length > 0 && <details><summary>Resume a saved private draft</summary><ul>{pending.map((row) => <li key={row.id}><button disabled={busy} onClick={() => action(`/drafts/${row.id}`, undefined, 'GET')}>{row.context.meal_date || 'Kitchen request'} · {row.context.slot || row.context.surface} · {row.status}</button></li>)}</ul></details>}
     </>}
@@ -82,6 +84,7 @@ function DraftPreview({ draft }) {
     <h4>Review all changes together</h4>
     {preview.meals.map(({ date, slot, before, after, budget_before, budget_after }) => <article className="draft-card" key={`${date}-${slot}`}>
       <h4>{date} · {slot} · {preview.timezone}</h4>
+      <p className="preview-headline">{after.portions} diners · {after.serving_time?.slice(0, 5) || 'Time not set'}{after.dietary_rule ? ` · ${after.dietary_rule}` : ''}</p>
       <Values rows={[
         ['Portions', before.portions, after.portions], ['Eating out', namesOut(before), namesOut(after)],
         ['Additional guests', before.guest_count, after.guest_count], ['Serving time', before.serving_time?.slice(0, 5), after.serving_time?.slice(0, 5)],
@@ -91,7 +94,7 @@ function DraftPreview({ draft }) {
         ['Dietary checks', before.dietary_tags.join(', ') || 'None', after.dietary_tags.join(', ') || 'None'],
         ['Menu', before.menu.map((r) => r.name).join(', ') || 'Choose dishes', after.menu.map((r) => r.name).join(', ') || 'Choose dishes'],
         ['Party budget', budget_before === null ? null : rupees(Number(budget_before).toFixed(2)), budget_after === null ? null : rupees(Number(budget_after).toFixed(2))],
-      ]} />
+      ].filter(([label, before, after]) => label === 'Portions' || before !== after)} />
       <details><summary>Scaled ingredients & estimated schedule</summary><SavedMenu meal={after} /></details>
     </article>)}
     {preview.menus.map((menu, i) => <div className="review-message" key={i}><strong>{menu.date} {menu.slot} · {menu.apply ? 'Proposed menu / substitution' : 'Read-only menu suggestion — cook must save'}</strong><p>{menu.reason}</p>{!menu.apply && <SavedMenu meal={{ ...preview.meals.find((m) => m.date === menu.date && m.slot === menu.slot)?.after, ...menu.suggested }} />}</div>)}

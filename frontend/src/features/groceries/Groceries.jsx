@@ -6,6 +6,7 @@ import { RuleList } from '../meal-planning/RuleList.jsx';
 import PantryCheck from '../pantry/PantryCheck.jsx';
 import { api } from '../../lib/api.js';
 import AssistantPanel from '../assistant/AssistantPanel.jsx';
+import Disclosure from '../../components/Disclosure.jsx';
 
 export default function Groceries({ household, focus, initialWindow, openGroceries, openPurchases, onWindowChange }) {
   const today = householdDate(household.timezone);
@@ -31,10 +32,11 @@ export default function Groceries({ household, focus, initialWindow, openGroceri
   }
   function saved(message) { setNotice(message); setRefresh((value) => value + 1); }
   return <section aria-labelledby="groceries-title">
-    <div className="section-heading"><div><p className="eyebrow">Shared household pantry & incoming orders</p><h2 id="groceries-title">{focus ? 'Check ingredients' : 'Grocery list'}</h2><p className="muted">{focus ? `${focus.date} · ${focus.slot} · Ingredients for the saved menu.` : 'One shared plan across upcoming meals, in cooking order.'}</p></div>
+    <div className="section-heading"><div><p className="eyebrow">{focus ? 'Check what is on hand' : 'Buy what is missing'}</p><h2 id="groceries-title">{focus ? 'Check ingredients' : 'Grocery list'}</h2><p className="muted">{focus ? `${focus.date} · ${focus.slot} · Check the usable quantity of each ingredient, then open the grocery list.` : 'Needed minus pantry stock and on-time orders. One list for the meals below.'}</p></div>
       <div className="button-row">{focus && <button className="primary" onClick={() => openGroceries(window)}>Open grocery list</button>}<button onClick={() => setRefresh((value) => value + 1)}>Recalculate</button></div>
     </div>
-    {canEdit && <AssistantPanel household={household} context={{ surface: 'pantry', meal_date: focus?.date || window.start, slot: focus?.slot || null }} onApplied={() => saved('Assistant changes saved. Shared ingredient coverage recalculated.')} />}<div className="planning-window panel"><label>Planning from<input type="date" value={window.start} onChange={(event) => changeWindow('start', event.target.value)} /></label><label>Through<input type="date" value={window.end} onChange={(event) => changeWindow('end', event.target.value)} /></label><p className="hint">Both screens share this window. Earlier dishes use confirmed stock and eligible incoming quantities first. Recalculating does not consume physical stock.</p></div>
+    {canEdit && <Disclosure title="Update pantry with a message" hint="Optional · say what you measured, then review and confirm."><AssistantPanel household={household} context={{ surface: 'pantry', meal_date: focus?.date || window.start, slot: focus?.slot || null }} onApplied={() => saved('Assistant changes saved. Shared ingredient coverage recalculated.')} /></Disclosure>}
+    <Disclosure title={`Meals included · ${window.start} to ${window.end}`} hint="Change the dates"><div className="planning-window"><label>Planning from<input type="date" value={window.start} onChange={(event) => changeWindow('start', event.target.value)} /></label><label>Through<input type="date" value={window.end} onChange={(event) => changeWindow('end', event.target.value)} /></label><p className="hint">Earlier meals get first use of shared stock and on-time orders. Viewing this list does not consume pantry stock.</p></div></Disclosure>
     {notice && <p role="status" className="success">{notice}</p>}
     {error && <p role="alert" className="error">{error} <button onClick={() => setRefresh((value) => value + 1)}>Retry</button></p>}
     {!data && !error && <p role="status">Checking the shared ingredient plan…</p>}
@@ -43,25 +45,28 @@ export default function Groceries({ household, focus, initialWindow, openGroceri
       {focus && <p className="hint">{data.meal.portions} portions · {data.meal.skipped ? 'Skipped — no ingredient demand.' : data.meal.menu.map((recipe) => recipe.name).join(', ') || 'Choose dishes first.'} Times use {data.timezone}.</p>}
       {!canEdit && <p className="hint">Shared view. Your assigned cook manages pantry checks and records already-placed external orders.</p>}
       {data.items.length === 0 && <p className="panel">{data.meal?.completed_at ? 'This meal is completed. Its ingredients no longer contribute to grocery demand.' : data.meal?.skipped ? 'This meal is skipped. No ingredients are allocated.' : 'No planned ingredient demand in this selection. Choose dishes in the meal calendar.'}</p>}
-      <div className="ingredient-grid">{data.items.map((ingredient) => <IngredientCard key={`${ingredient.ingredient_key}-${ingredient.unit}`} item={ingredient} householdId={household.id} timezone={data.timezone} canEdit={canEdit} onSaved={saved} />)}</div>
+      {data.items.length > 0 && <div className="grocery-overview" aria-label="Grocery overview"><span><strong>{data.items.filter((item) => Number(item.remaining_to_buy) > 0).length}</strong> ingredients to buy</span><span><strong>{data.items.filter((item) => item.needs_check).length}</strong> need a pantry check</span><span>Quantities below are calculated from saved meals.</span></div>}
+      <div className="ingredient-grid">{data.items.map((ingredient) => <IngredientCard key={`${ingredient.ingredient_key}-${ingredient.unit}`} item={ingredient} householdId={household.id} timezone={data.timezone} canEdit={canEdit} checking={!!focus} onSaved={saved} />)}</div>
       {!focus && data.notices.length > 0 && <details className="panel unplanned-meals"><summary>Meals still needing dishes ({data.notices.length})</summary><ul>{data.notices.map((meal) => <li key={`${meal.meal_date}-${meal.slot}`}>{meal.meal_date} · {meal.slot} — Choose dishes</li>)}</ul></details>}
-      <button className="primary" onClick={() => openPurchases(window)}>Purchases & deliveries</button><ExternalOrders household={household} orders={data.orders} items={data.items} onSaved={saved} />
+      <div className="next-action"><div><strong>Ready for the next step?</strong><p className="hint">Review spending, record purchases made elsewhere, or receive a delivery.</p></div><button className="primary" onClick={() => openPurchases(window)}>Purchases & deliveries</button></div>
+      <Disclosure title="Incoming orders & delivery timing" hint={`${data.orders.length} saved order lines · inspect quantities or correct an ETA`} defaultOpen={data.orders.some((order) => ['late', 'eta_unknown', 'deadline_missing', 'unit_review'].includes(order.timing_status))}><ExternalOrders household={household} orders={data.orders} items={data.items} onSaved={saved} /></Disclosure>
     </>}
   </section>;
 }
 
-function IngredientCard({ item, householdId, timezone, canEdit, onSaved }) {
+function IngredientCard({ item, householdId, timezone, canEdit, checking, onSaved }) {
   return <article className="panel ingredient-card">
     <div className="section-heading"><h3>{item.ingredient}</h3><div className="button-row">{item.needs_check && <span className="badge review">Needs checking</span>}{!item.needs_check && item.pantry?.quantity === '0' && <span className="badge">Checked and empty</span>}</div></div>
     <dl className="ingredient-metrics">{[
-      ['Needed', item.total_needed], ['Covered by stock', item.stock_covered], ['On-time orders', item.orders_covered], ['Meal-only coverage', item.meal_coverage || '0'],
+      ['Needed', item.total_needed], ['Covered by stock', item.stock_covered], ['On-time orders', item.orders_covered], ...(Number(item.meal_coverage) > 0 ? [['Meal-only coverage', item.meal_coverage]] : []),
       [item.provisional ? 'To buy · provisional' : 'Remaining to buy', item.remaining_to_buy],
     ].map(([label, quantity]) => <div key={label}><dt>{label}</dt><dd>{quantity} <span>{item.unit}</span></dd></div>)}</dl>
     {item.needs_recheck && <p className="review-message">Meal-only coverage needs rechecking after a changed requirement or pantry observation. No unmeasured leftovers are assumed.</p>}{item.coverage_checks?.map((check, index) => <p className="hint" key={index}>{check.meal_date} {check.slot}: {check.quantity} {check.unit} | {check.status.replaceAll('_', ' ')} | Checked {estimateTime(check.checked_at, timezone)}</p>)}{item.unit_review && <p className="review-message">Unit review needed. Incompatible units are kept separate; no weight-to-volume or cup conversion is assumed.</p>}
     {item.missing_time && <p className="review-message">Serving time needed. Delivery coverage is unconfirmed for dishes without a scheduled start.</p>}
     <p className="hint">Recorded usable on hand: <strong>{item.pantry?.state === 'confirmed' ? `${item.pantry.quantity} ${item.unit}` : 'Unknown — needs checking'}</strong><br />Last checked: {item.pantry?.checked_at ? estimateTime(item.pantry.checked_at, timezone) : 'Not yet checked'}</p>
     {item.planning_totals && <p className="hint">Across the shared window: {item.planning_totals.total_needed} {item.unit} needed, {item.planning_totals.stock_covered} from stock, {item.planning_totals.orders_covered} from on-time orders, {item.planning_totals.remaining_to_buy} to buy.</p>}
-    {canEdit && <PantryCheck item={item} householdId={householdId} onSaved={onSaved} />}
+    {item.provisional && <p className="hint">Needs checking: the amount to buy is provisional until stock is confirmed.</p>}
+    {canEdit && (checking ? <PantryCheck item={item} householdId={householdId} onSaved={onSaved} /> : <Disclosure title="Update pantry check"><PantryCheck item={item} householdId={householdId} onSaved={onSaved} /></Disclosure>)}
     <details className="ingredient-contributors"><summary>Which dishes need it, and when?</summary><ul>{item.allocations.map((allocation, index) => <li key={index}><strong>{allocation.meal_date} · {allocation.slot} · {allocation.recipe_name}</strong><br />{allocation.needed} {item.unit} needed by {allocation.deadline ? estimateTime(allocation.deadline, timezone) : 'Start time needed'}<br /><span className="hint">{allocation.stock_covered} {item.unit} stock · {allocation.orders_covered} {item.unit} incoming · {allocation.remaining_to_buy} {item.unit} to buy</span></li>)}</ul></details>
     {item.grocery_choices.length > 0 && <details className="grocery-choices"><summary>Applicable meal grocery choices</summary><RuleList rules={item.grocery_choices} /></details>}
   </article>;

@@ -11,6 +11,7 @@ export default function MealMenu({ meal, householdId, canPlan, onSaved, onReload
   const [notice, setNotice] = useState('');
   const [refresh, setRefresh] = useState(0);
   const [stale, setStale] = useState(false);
+  const [editing, setEditing] = useState(!meal.menu.length);
   useEffect(() => { setSelected(meal.menu.map((recipe) => recipe.id)); }, [meal.menu]);
   useEffect(() => {
     if (!canPlan) return;
@@ -31,9 +32,9 @@ export default function MealMenu({ meal, householdId, canPlan, onSaved, onReload
     } catch (error) { setError(error.message); setStale(error.status === 409 && !!error.detail?.current); } finally { setBusy(false); }
   }
   return <section className="meal-menu" aria-label="Meal menu">
-    <p className="eyebrow">{canPlan ? 'Cook’s meal plan' : 'Planned by your cook'}</p><h3>Menu & ingredients</h3>
+    <div className="section-heading"><div><p className="eyebrow">{canPlan ? 'Next · Choose what to cook' : 'Planned by your cook'}</p><h3>Menu & ingredients</h3></div>{canPlan && meal.menu.length > 0 && <button type="button" aria-expanded={editing} onClick={() => setEditing(!editing)}>{editing ? 'Close dish selection' : 'Change dishes'}</button>}</div>
     <SavedMenu meal={meal} />
-    {canPlan && <form onSubmit={save}>
+    {canPlan && editing && <form onSubmit={save}>
       <fieldset disabled={busy || meal.skipped || !!meal.completed_at}>
         <legend>Choose dishes in cooking order</legend>
         <p className="hint">Changes below take effect when you save. Every dish serves all {meal.portions} diners.</p>

@@ -18,7 +18,7 @@ export default function TodayTomorrow({ household, openMeal, checkIngredients })
     return () => controller.abort();
   }, [household.id, previewDate, refresh]);
   return <section aria-labelledby="schedule-title">
-    <div className="section-heading"><div><h2 id="schedule-title">Today & Tomorrow</h2><p className="muted">Your kitchen’s next meals, quantities, and estimated cooking times.</p></div><button onClick={() => setRefresh((value) => value + 1)}>Refresh schedule</button></div>
+    <div className="section-heading"><div><p className="eyebrow">Prepare · check · cook</p><h2 id="schedule-title">Today & Tomorrow</h2><p className="muted">Start with a meal. Choose dishes, check ingredients, then follow the estimated start times.</p></div><button onClick={() => setRefresh((value) => value + 1)}>Refresh schedule</button></div>
     <div className="calendar-navigation"><label>Preview from a specific date<input type="date" value={previewDate} onChange={(event) => setPreviewDate(event.target.value)} /></label><button onClick={() => setPreviewDate('')}>Use household today</button></div>
     {schedule && <p className="hint">Household time zone: {schedule.timezone}. {schedule.is_preview ? 'Previewing selected dates.' : `Today in your household: ${schedule.today}.`}</p>}
     {error && <p className="error" role="alert">{error} <button onClick={() => setRefresh((value) => value + 1)}>Retry</button></p>}

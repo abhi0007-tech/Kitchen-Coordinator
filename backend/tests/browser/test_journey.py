@@ -65,6 +65,10 @@ def test_two_roles_purchase_retry_and_headcount_change(browser_app, pages):
     owner, cook = pages
     sign_in(owner, browser_app, 'owner')
     open_calendar(owner)
+    expect(owner.get_by_label('Your request', exact=True)).not_to_be_visible()
+    owner.get_by_text('Plan with a message', exact=True).click()
+    expect(owner.get_by_label('Your request', exact=True)).to_be_visible()
+    owner.get_by_text('Plan with a message', exact=True).click()
     owner.get_by_label('Guests in addition to household members', exact=True).fill('8')
     owner.get_by_label('Make this meal a party').check()
     owner.get_by_label('Serving time (required for a party)').fill('19:00')
@@ -100,6 +104,7 @@ def test_two_roles_purchase_retry_and_headcount_change(browser_app, pages):
 
     # A party purchase follows the real owner approval path.
     open_calendar(cook)
+    cook.get_by_text('Party budget & owner approval', exact=True).click()
     review = cook.locator('.party-review')
     expect(review.get_by_placeholder('Price missing')).to_have_count(4)
     for field in review.get_by_placeholder('Price missing').all():
@@ -109,6 +114,7 @@ def test_two_roles_purchase_retry_and_headcount_change(browser_app, pages):
     review.get_by_role('button', name='Submit saved plan for review').click()
     expect(review.get_by_text('submitted', exact=True)).to_be_visible()
     owner.get_by_role('button', name='Refresh plan', exact=True).click()
+    owner.get_by_text('Party budget & owner approval', exact=True).click()
     owner.locator('.party-review').get_by_label('Approved party amount (INR)').fill('400')
     owner.locator('.party-review').get_by_role('button', name='Approve displayed version').click()
     expect(owner.locator('.party-review').get_by_text('approved', exact=True)).to_be_visible()
