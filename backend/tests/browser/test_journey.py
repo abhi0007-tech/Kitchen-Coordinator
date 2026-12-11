@@ -25,21 +25,23 @@ def sign_in(page, app, role, open_cook_schedule=True):
         open_schedule(page)
 
 
-def start_here(page):
+def open_tools(page):
     if page.locator('.more-tools').get_attribute('open') is None:
         page.get_by_role('navigation', name='Kitchen screens').get_by_text('More kitchen tools', exact=True).click()
+
+
+def start_here(page):
+    open_tools(page)
     page.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Start here', exact=True).click()
 
 
 def open_schedule(page):
-    if page.locator('.more-tools').get_attribute('open') is None:
-        page.get_by_role('navigation', name='Kitchen screens').get_by_text('More kitchen tools', exact=True).click()
+    open_tools(page)
     page.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Today & Tomorrow', exact=True).click()
 
 
 def open_calendar(page):
-    if page.locator('.more-tools').get_attribute('open') is None:
-        page.get_by_role('navigation', name='Kitchen screens').get_by_text('More kitchen tools', exact=True).click()
+    open_tools(page)
     page.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Meal calendar').click()
     page.get_by_label('Choose a date').fill(SATURDAY)
     expect(page.locator('.meal-cards')).to_be_visible()
@@ -65,7 +67,7 @@ def test_start_here_explains_roles_and_keeps_secondary_tools_reachable(browser_a
     owner.get_by_role('button', name='Open meal calendar').click()
     expect(owner.get_by_label('Choose a date')).to_be_visible()
     start_here(owner)
-    owner.get_by_role('button', name='Food preferences', exact=True).click()
+    owner.locator('.overview-tools').get_by_role('button', name='Food preferences', exact=True).click()
     expect(owner.locator('.more-tools')).to_have_attribute('open', '')
     sign_in(cook, browser_app, 'cook')
     start_here(cook)
@@ -146,7 +148,7 @@ def test_two_roles_purchase_retry_and_headcount_change(browser_app, pages):
     purchases = cook.context.request.get(f"{browser_app['url']}/api/households/{browser_app['household_id']}/purchases").json()
     assert purchases[0]['blocking_reasons'] == [], purchases[0]['blocking_reasons']
     # Default spending limits are zero: explicitly approve the exact purchase too.
-    owner.get_by_text('More kitchen tools', exact=True).click()
+    open_tools(owner)
     owner.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Purchases & deliveries').click()
     owner.get_by_role('button', name='Approve this purchase amount').click()
     expect(owner.get_by_role('status').filter(has_text='Purchase spending approved')).to_be_visible()
@@ -216,7 +218,7 @@ def test_open_cook_page_loses_access_after_assignment_ends(browser_app, pages, t
 def test_purchase_date_controls_fit_phone_and_tablet_widths(browser_app, pages):
     owner, _ = pages
     sign_in(owner, browser_app, 'owner')
-    owner.get_by_text('More kitchen tools', exact=True).click()
+    open_tools(owner)
     owner.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Purchases & deliveries').click()
     expect(owner.get_by_label('Shortages from')).to_be_visible()
     for width in [320, 390, 560, 820]:
