@@ -117,6 +117,8 @@ def all_household_requests():
         ('GET', f'/meals?start={DAY}&end={DAY}', None), ('GET', f'/meals/{DAY}/dinner', None),
         ('PUT', f'/meals/{DAY}/dinner', {}), ('GET', '/schedule', None), ('GET', '/recipes', None),
         ('PUT', f'/meals/{DAY}/dinner/menu', {'recipe_ids': []}),
+        ('POST', f'/meals/{DAY}/dinner/selection', {'recipe_ids': [1], 'expected_version': 'a' * 64}),
+        ('POST', f'/meals/{DAY}/dinner/prepared', {'client_key': str(uuid4()), 'expected_version': 'a' * 64}),
         ('PUT', f'/meals/{DAY}/dinner/dish-request', {'recipe_ids': [], 'expected_version': 'a' * 64}),
         ('GET', '/dish-requests', None),
         ('POST', f'/meals/{DAY}/dinner/dish-request/seen', {'expected_revision': 1}),

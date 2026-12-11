@@ -74,3 +74,8 @@ class CompletionInput(InputModel):
     client_key: UUID
     version: str
     usage: list[UsageInput] = Field(max_length=100)
+
+
+class PreparedInput(InputModel):
+    client_key: UUID
+    expected_version: str = Field(pattern=r'^[a-f0-9]{64}$')

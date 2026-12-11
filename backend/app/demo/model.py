@@ -27,9 +27,11 @@ class DemoModel:
                                   'reason': 'These catalog dishes fit the dietary checks; quantities and sequential times are calculated by FastAPI.'})
             return schema(menus=menus)
         text = ' '.join(message['content'] for message in payload['messages'] if message['role'] == 'user').lower()
-        text = re.sub(r'\beight\b', '8', text)
+        for word, value in [('one', 1), ('two', 2), ('three', 3), ('four', 4), ('five', 5),
+                            ('six', 6), ('seven', 7), ('eight', 8), ('nine', 9), ('ten', 10), ('twelve', 12)]:
+            text = re.sub(r'\b' + word + r'\b', str(value), text)
         context = payload['context']
-        slot = context.get('slot') or 'dinner'
+        slot = next((s for s in ['breakfast', 'lunch', 'dinner'] if re.search(r'\b' + s + r'\b', text)), context.get('slot') or 'dinner')
         last_user = payload['messages'][-1]['content'].lower()
         last_question = payload['messages'][-2]['content'].lower() if len(payload['messages']) > 1 else ''
         if 'balance was on hand before' in last_question:

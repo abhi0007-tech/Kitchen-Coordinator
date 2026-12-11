@@ -39,7 +39,7 @@ from app.features.pantry.units import canonical, ingredient_key
 from app.features.recipes.catalog import recipe_collection
 from app.features.recipes.menu import enrich_menu, menu_conflicts
 from app.features.recipes.schemas import MenuInput
-from app.features.recipes.service import write_menu
+from app.features.recipes.selection import save_proposed_menu
 
 
 WEEKDAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
@@ -221,14 +221,12 @@ class Resolver:
                 # compatible; only verified IDs reach the menu write service.
                 suggestion.recipe_names = [recipe['slug'] for recipe in recipes]
                 suggestion.recipe_ids = []
-                apply = self.member.role == 'cook'
+                apply = True  # Both roles may confirm an explicit meal proposal.
                 operations['menus'].append({'date': key[0], 'slot': key[1], 'recipe_ids': [r['id'] for r in recipes],
                                             'apply': apply, 'reason': suggestion.reason,
                                             'suggested': enrich_menu(self.projected[key], recipes, self.house.timezone)})
                 if apply:
                     self.project(key, recipes=recipes)
-                else:
-                    operations['notes'].append('Menu suggestions are read-only for household users. The assigned cook saves menus; party review still follows the owner approval flow.')
                 operations['notes'].append(f'{key[0]} {key[1]}: {self.projected[key]["portions"]} servings per dish; {minutes} minutes sequentially. Weekly targets are advisory.')
                 if self.before[key]['menu_conflicts']:
                     operations['notes'].extend(c['message'] for c in self.before[key]['menu_conflicts'])
@@ -315,8 +313,10 @@ def check_permissions(db, household_id, user, proposal):
     member = require_household(household_id, user, db, action='assistant.use')
     if proposal.get('meals'):
         require_household(household_id, user, db, action='meals.write')
-    if proposal.get('pantry') or proposal.get('coverage') or proposal.get('receipts') or any(row['apply'] for row in proposal.get('menus', [])):
+    if proposal.get('pantry') or proposal.get('coverage') or proposal.get('receipts'):
         require_cook(household_id, user, db, action='assistant.pantry')
+    if any(row['apply'] for row in proposal.get('menus', [])):
+        require_household(household_id, user, db, action='menus.plan')
     return member
 
 
@@ -337,7 +337,7 @@ def apply_proposal(db, household_id, user, proposal, draft_id, now):
         db.flush(); db.expire_all()
     for row in proposal['menus']:
         if row['apply']:
-            write_menu(db, household_id, date.fromisoformat(row['date']), row['slot'], MenuInput(recipe_ids=row['recipe_ids']), user)
+            save_proposed_menu(db, household_id, date.fromisoformat(row['date']), row['slot'], MenuInput(recipe_ids=row['recipe_ids']), user, now)
             db.flush(); db.expire_all()
     for row in proposal['pantry']:
         write_pantry(db, household_id, PantryInput.model_validate(row), user, now)

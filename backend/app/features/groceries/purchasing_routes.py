@@ -17,6 +17,7 @@ from app.db.session import get_db
 from app.features.groceries.models import ExternalOrderLine, Purchase
 from app.features.groceries.purchasing_schemas import (
     CompletionInput,
+    PreparedInput,
     LimitsInput,
     PartyInput,
     PurchaseApproval,
@@ -46,7 +47,6 @@ from app.features.groceries.purchasing_service import (
 from app.features.groceries.service import grocery_plan
 from app.features.households.models import Household, User
 from app.features.meal_planning.models import MealCompletion, PartyPlan, PartyReview
-from app.features.pantry.models import PantryBalance
 from app.features.pantry.units import canonical
 
 
@@ -235,42 +235,16 @@ def completion_preview(household_id: int, meal_date: date, slot: Slot, user: Use
 
 @router.post('/meals/{meal_date}/{slot}/complete')
 def complete_meal(household_id: int, meal_date: date, slot: Slot, data: CompletionInput, now: datetime = Depends(current_time), user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_cook(household_id, user, db, action='meals.complete')
-    lock_household(db, household_id)
-    entry = find_meal(db, household_id, meal_date, slot)
-    payload = data.model_dump(mode='json')
-    prior = db.scalar(select(MealCompletion).where(MealCompletion.household_id == household_id, MealCompletion.client_key == str(data.client_key)))
-    if prior and (prior.meal_id != entry.id or prior.payload != payload):
-        raise HTTPException(409, 'This completion action key already belongs to another action.')
-    saved = db.scalar(select(MealCompletion).where(MealCompletion.meal_id == entry.id, MealCompletion.household_id == household_id))
-    if saved:
-        return {'completed_at': saved.completed_at, 'usage': saved.usage}
-    meal = meal_view(db, household_id, entry)
-    if entry.skipped or not meal['menu'] or meal['portions'] <= 0:
-        raise HTTPException(422, 'Only an active meal with a saved menu can be completed.')
-    if data.version != digest(meal_snapshot(meal)):
-        raise HTTPException(409, 'Meal changed. Refresh actual ingredient usage before completing.')
-    usage, seen, shortages, balances = [], set(), [], []
-    expected = {(i['ingredient'], i['unit']) for i in usage_for(meal)}
-    for item in data.usage:
-        key, unit, quantity = canonical(item.ingredient, item.unit, item.quantity)
-        if (key, unit) in seen or (key, unit) not in expected:
-            raise HTTPException(422, 'Usage must list each menu ingredient exactly once in compatible units.')
-        seen.add((key, unit))
-        pantry = db.scalar(select(PantryBalance).where(PantryBalance.household_id == household_id,
-                           PantryBalance.ingredient_key == key, PantryBalance.unit == unit))
-        if quantity and (not pantry or pantry.state != 'confirmed' or pantry.quantity < quantity):
-            shortages.append(f'{key}: need {decimal_text(quantity)} {unit}; confirmed stock ' + (decimal_text(pantry.quantity) if pantry and pantry.state == 'confirmed' else 'unknown'))
-        usage.append({'ingredient': key, 'unit': unit, 'quantity': decimal_text(quantity)})
-        balances.append((pantry, quantity))
-    if seen != expected:
-        raise HTTPException(422, 'Review every ingredient, using zero for any ingredient not used.')
-    if shortages:
-        raise HTTPException(422, 'Insufficient confirmed stock. Correct pantry checks or actual usage: ' + '; '.join(shortages))
-    for pantry, quantity in balances:
-        if quantity:
-            pantry.quantity -= quantity
-    entry.completed_at = now
-    db.add(MealCompletion(meal_id=entry.id, household_id=household_id, client_key=str(data.client_key), usage=usage, payload=payload, completed_at=now))
+    from app.features.meal_planning.completion import finish_meal
+    result = finish_meal(db, household_id, meal_date, slot, data, user, now)
     db.commit()
-    return {'completed_at': now, 'usage': usage}
+    return result
+
+
+@router.post('/meals/{meal_date}/{slot}/prepared')
+def prepared(household_id: int, meal_date: date, slot: Slot, data: PreparedInput,
+        now: datetime = Depends(current_time), user: User = Depends(current_user), db: Session = Depends(get_db)):
+    from app.features.meal_planning.completion import mark_prepared
+    result = mark_prepared(db, household_id, meal_date, slot, data, user, now)
+    db.commit()
+    return result

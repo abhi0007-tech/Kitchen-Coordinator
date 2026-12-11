@@ -316,7 +316,7 @@ def test_hallucinated_or_conflicting_recipe_is_not_saved(demo, model, recipe):
     assert cook.get(meal_path(cook)).json() == before
 
 
-def test_household_menu_suggestion_remains_cook_only(demo, model):
+def test_household_menu_suggestion_saves_only_after_confirmation(demo, model):
     home, cook, _ = demo
     before = home.get(meal_path(home)).json()['menu']
     model.responses.extend([{'menu_requests': [{'date_text': SATURDAY, 'slot': 'dinner'}]},
@@ -324,9 +324,10 @@ def test_household_menu_suggestion_remains_cook_only(demo, model):
     response = home.post(assistant(home) + '/drafts', json={'client_key': str(uuid4()), 'message': 'Suggest a vegetarian alternative.', 'context': {'surface': 'calendar', 'meal_date': SATURDAY, 'slot': 'dinner'}})
     assert response.status_code == 201, response.text
     draft = response.json()
-    assert draft['preview']['menus'][0]['apply'] is False
-    assert confirm(home, draft).status_code == 200
+    assert draft['preview']['menus'][0]['apply'] is True
     assert cook.get(meal_path(cook)).json()['menu'] == before
+    assert confirm(home, draft).status_code == 200
+    assert [r['slug'] for r in cook.get(meal_path(cook)).json()['menu']] == ['aloo-gobi']
 
 
 def test_unavailable_ingredient_proposes_reviewed_catalog_substitution(demo, model):

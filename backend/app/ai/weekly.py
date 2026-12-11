@@ -19,7 +19,7 @@ from app.features.meal_planning.service import calendar_view
 from app.features.recipes.catalog import recipe_collection
 from app.features.recipes.menu import menu_conflicts
 from app.features.recipes.schemas import MenuInput
-from app.features.recipes.service import write_menu
+from app.features.recipes.selection import save_proposed_menu
 from app.features.groceries.service import grocery_plan
 
 Region = Literal['North India', 'South India', 'Western India']
@@ -168,9 +168,9 @@ def fingerprint(db, household_id, options):
                    'groceries': grocery_plan(db, household_id, start, start + timedelta(days=6))})
 
 
-def apply_menus(db, household_id, user, menus):
+def apply_menus(db, household_id, user, menus, now):
     for menu in menus:
-        write_menu(db, household_id, date.fromisoformat(menu['date']), menu['slot'], MenuInput(recipe_ids=menu['recipe_ids']), user)
+        save_proposed_menu(db, household_id, date.fromisoformat(menu['date']), menu['slot'], MenuInput(recipe_ids=menu['recipe_ids']), user, now)
         db.flush()
         db.expire_all()
 
@@ -183,7 +183,7 @@ def prepare(db, row, user, menus, now, *, stale=False):
     base = fingerprint(db, row.household_id, options)
     savepoint = db.begin_nested()
     try:
-        apply_menus(db, row.household_id, user, selected)
+        apply_menus(db, row.household_id, user, selected, now)
         preview_meals = calendar_view(db, row.household_id, start, start + timedelta(days=6))
         groceries = grocery_plan(db, row.household_id, start, start + timedelta(days=6))
         preview = jsonable_encoder({'meals': preview_meals, 'before': meals, 'groceries': groceries,

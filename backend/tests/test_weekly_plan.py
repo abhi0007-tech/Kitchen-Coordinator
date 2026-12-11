@@ -124,7 +124,7 @@ def test_invalid_recipe_or_nonveg_fails_without_saving(weekly):
 def test_discard_is_private_and_manual_selection_survives_failure(weekly):
     home, cook, other, model = weekly
     draft = generate(cook).json()
-    assert action(home, draft).status_code == 403
+    assert action(home, draft).status_code == 404  # Another user's private draft.
     other.household_id = cook.household_id
     assert action(other, draft).status_code == 404
     assert cook.get(base(cook) + f'/assistant/drafts/{draft["id"]}').status_code == 404
@@ -194,4 +194,4 @@ def test_weekly_rules_block_unknown_diets_and_keep_preferences_advisory(weekly):
     before_calls = len(model.calls)
     assert generate(cook).status_code == 422
     assert len(model.calls) == before_calls
-    assert generate(home).status_code == 403
+    assert generate(home).status_code == 422  # Same unsupported diet, for either role.

@@ -15,3 +15,8 @@ class MenuInput(InputModel):
         if len(ids) != len(set(ids)):
             raise ValueError("Choose each dish once; every dish serves the whole meal.")
         return ids
+
+
+class MealSelectionInput(MenuInput):
+    expected_version: str = Field(pattern=r'^[a-f0-9]{64}$')
+    recipe_ids: list[DinerId] = Field(min_length=1, max_length=3)
