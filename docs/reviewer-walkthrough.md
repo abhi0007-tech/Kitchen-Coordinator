@@ -30,6 +30,12 @@ quantities. Show the offline-response label clearly; this is not a live LLM demo
 
 ## Supplementary checks outside the recording
 
+- **Household → Today → Breakfast** opens the dish picker. Search for poha and
+  send the request. **Cook → header notification bell → Review breakfast request
+  → Use requested dishes → Save menu** demonstrates the request-to-menu flow.
+  Read status survives refresh; new choices notify the cook again. Keep this
+  separate from the timed party example if changing menus affects shared stock.
+
 - **Household → Meal calendar → Plan with a message → New request** (if a draft
   is open) → **Try a clarification → Review request** asks total diners or
   additional guests. Answer **eight total**; proposed portions become 8. Discard

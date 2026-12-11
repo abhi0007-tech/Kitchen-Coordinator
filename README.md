@@ -93,6 +93,13 @@ fallback when the provider is unavailable.
 
 ## See today’s meals
 
+The main workspace has **Today, Weekly plan, Pantry, and Groceries** in a desktop
+sidebar and a compact phone menu. **More kitchen tools** holds the advanced
+screens. Breakfast/lunch/dinner buttons open the exact meal and a searchable
+dish picker. Household dish requests appear in the cook's notification bell;
+the cook reviews them before saving a menu. See the [simple UI and notification
+walkthrough](docs/simple-kitchen-ui.md).
+
 Sign in and choose a household. **Today** shows all three meal slots. Use
 **Previous day**, **Next day**, or **Today** to change dates. Household members
 can **View meal** or **Edit dinner details**; the cook can **View cooking plan**

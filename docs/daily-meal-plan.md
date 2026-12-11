@@ -14,6 +14,11 @@ loading it again using the new server-verified identity.
 
 ## What each role does next
 
+The [simplified workspace](simple-kitchen-ui.md) keeps four everyday sections in
+the sidebar, adds meal-slot buttons and dish search, and delivers household dish
+requests to the cook's in-app inbox. The full calendar stays under **More kitchen
+tools**. Pantry balances can also be checked directly from **Pantry**.
+
 | State | Household | Cook |
 | --- | --- | --- |
 | Menu planned | **View meal**; **Edit dinner details** for attendance or dietary rules | **View cooking plan** for scaled ingredients, estimated starts, and ingredient coverage |
