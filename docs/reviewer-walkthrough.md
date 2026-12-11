@@ -1,72 +1,43 @@
-# Reviewer walkthrough — 80 seconds
+# Reviewer walkthrough — two minutes
 
-A timed shot list and narration for presenting the household and cook workflow.
-This document is a recording script; no video is included.
+Use a fresh **Try demo** session. Household and Cook share this session's private
+household. **Open Saturday** points to the displayed scenario date on either role.
+The demo uses labelled offline model responses; no paid key is needed.
 
-Run the app locally at `http://127.0.0.1:5173`, or use the deployment of this branch.
-Start a fresh **Try demo** session using the lower-right button. Today opens
-first with editable sample menus. **Weekly plan** is one click away, with
-labelled, unsaved examples for empty meals. Select **Show walkthrough**
-for the **Plan → Menu → Groceries → Revise** guide. It switches demo roles and
-opens the correct screen; **Next step** only advances the guide, not the saved
-kitchen plan.
-Keep the Friday/Saturday dates visible.
-For a mobile presentation, use a 390 px browser viewport and check the layout
-before recording. Capture only the app and use the same session for both roles.
-
-| Time | Screen/action | Narration |
+| Time | On screen | Narration |
 | --- | --- | --- |
-| 0–8 s | Landing page → **Try demo → Show walkthrough**; show the four-step guide and scenario dates | “Kitchen Coordinator gives this reviewer a private four-person household and an assigned cook. Both roles share the same saved kitchen.” |
-| 8–22 s | **Open household request** → **Use Saturday example** → **Review request**. Show existing 4 and proposed 12; scroll to confirm | “Eight guests join the four family members at seven on Saturday, vegetarian, with a three-thousand-rupee budget. This labelled offline demo runs through LangGraph. The preview resolves twelve diners; the saved calendar is still unchanged.” |
-| 22–30 s | **Confirm displayed changes**; show Saturday's 12 portions and time | “Only confirmation saves the plan. FastAPI checks household permissions and calculates the portions.” |
-| 30–43 s | **Show walkthrough → Menu → Open cook’s menu** → add dal tadka first, jeera rice second → **Save menu** | “The cook chooses both dishes. For twelve, the backend calculates six hundred grams of dal and nine hundred grams of rice, starting at five fifty-five and six thirty-five.” |
-| 43–56 s | **Show walkthrough → Groceries → Open shared grocery list**. Show rice total; expand **Which dishes need it, and when?** | “Friday already needs one hundred and fifty grams of rice. Five hundred grams in the pantry and a three-hundred-gram on-time delivery leave two hundred and fifty grams to buy. The same supply is allocated only once.” |
-| 56–68 s | **Show walkthrough → Revise → Edit Saturday guests** → guests 8 → 6 → **Save meal** | “Two guests cancel. Changing the guest field replaces its value. Both dishes stay saved and the dinner becomes ten portions.” |
-| 68–80 s | **Show walkthrough → View revised grocery list**; show 100 g rice; refresh and show the saved summary | “The recipe now needs seven hundred and fifty grams of rice. The shared shopping quantity drops to one hundred grams and survives refresh. Purchases happen elsewhere; this app records approvals and deliveries.” |
+| 0–15 s | Try demo; show Home's three meals and three household tabs | “Kitchen Coordinator lets a household choose meals and gives its cook one clear preparation plan.” |
+| 15–30 s | Open Saturday; Use Saturday example; Review request | “One message adds eight guests to four household members, asks for vegetarian dinner at seven, and suggests dishes.” |
+| 30–45 s | Review 12 diners, menu and dietary rule; Confirm displayed changes | “This is a proposal. The calendar and menu change together only when the household confirms.” |
+| 45–65 s | Switch Cook; Saturday; View cooking details | “The cook sees the same dinner for twelve. FastAPI scales dal to six hundred grams and rice to nine hundred.” |
+| 65–80 s | Groceries; show 250 g rice to buy | “Friday's demand, recorded stock and an on-time incoming order share one allocation. The list needs two hundred and fifty grams.” |
+| 80–100 s | Household; Open Saturday; dinner's People & dietary needs; guests 8 → 6; save | “When plans change, the dishes stay. Ten people now need seven hundred and fifty grams of rice.” |
+| 100–115 s | Cook; Groceries; show 100 g rice to buy | “Both roles use the same saved plan. Shopping drops to one hundred grams without double-counting any supply.” |
+| 115–120 s | Cooking plan; Open Saturday; Mark as prepared | “The cook marks the meal prepared. Retrying is safe, and both sides see the saved status.” |
 
-If the interface needs more scrolling, edit pauses to keep the recording within
-60–90 seconds without cutting out preview, confirmation, or the two grocery
-quantities. Show the offline-response label clearly; this is not a live LLM demo.
+## Recording
 
-## Supplementary checks outside the recording
+The silent browser recording is generated at
+`.local/mvp-review/kitchen-coordinator-walkthrough.webm`. The narration table
+above is its voiceover script. The video uses synthetic demo accounts and the
+offline model. Generated recordings remain outside Git.
 
-- **Household → Today → Breakfast** opens the dish picker. Search for poha and
-  send the request. **Cook → header notification bell → Review breakfast request
-  → Use requested dishes → Save menu** demonstrates the request-to-menu flow.
-  Read status survives refresh; new choices notify the cook again. Keep this
-  separate from the timed party example if changing menus affects shared stock.
+To record again, use a disposable PostgreSQL database with the documented test
+setup. From `backend/`, after building the frontend and installing Playwright:
 
-- **Household → Meal calendar → Plan with a message → New request** (if a draft
-  is open) → **Try a clarification → Review request** asks total diners or
-  additional guests. Answer **eight total**; proposed portions become 8. Discard
-  the draft to preserve the saved meal.
-- In a separate fresh demo, confirm the Saturday example and cook's menu. On
-  the **Party budget & owner approval** section, **Save budget & estimates**,
-  **Submit saved plan for review**.
-  Switch to Household, enter explicit approved amount 3000 if prices are missing,
-  and **Approve displayed version**. Missing prices stay labelled missing.
-- Switch to Cook → **More kitchen tools → Purchases & deliveries**. Receive **200 g** of the seeded
-  300 g rice order, remainder **Still expected**. Stock becomes **700 g** and
-  outstanding incoming becomes **100 g**. Repeating the same request key is a
-  retry, not a second delivery; this is covered by the automated HTTP tests.
-  A new receipt form submission with a new key represents another real delivery.
-- **Meal calendar → Friday dinner → Review usage & complete meal → Confirm completion & deduct
-  stock** subtracts 150 g once; stock becomes **550 g** after that receipt.
-  Duplicate completion is safe and the completed meal has no cooking tasks.
-- Use a genuinely independent profile/cookie jar (normal versus private, or
-  different browser profiles). Two tabs in one profile share one demo; private
-  windows may also share one private session. Foreign household reads and writes
-  must fail, not reveal the first session's plan.
-- Provider failure, stale previews, discarded drafts, duplicate confirmations,
-  receipts and completions are covered by the backend tests. For a live-provider
-  presentation, configure it server-side using the configuration guide.
+```powershell
+$env:KC_RECORD_DEMO='true'
+..\.venv\Scripts\python.exe -m pytest -q tests/browser/test_guided_demo.py::test_guided_demo_confirms_scales_revises_and_preserves_isolation
+Remove-Item Env:KC_RECORD_DEMO
+```
 
-## Optional weekly-menu tour
+The normal suite has no recording delays. Set `KC_BROWSER_CHANNEL=msedge` when
+using installed Edge instead of Playwright Chromium.
 
-Use a separate fresh demo session: **Cook → Weekly plan → Suggest sample week**.
-Show breakfast, lunch, and dinner across seven days, replace a dish with **Edit
-suggestion → Update review**, and select **Confirm weekly menu**. Switch to
-Household to show the saved dishes. Examples and drafts stay visibly distinct
-from confirmed menus. This path uses the offline demo model. Confirming extra
-meals changes the grocery demand, so keep it separate from the timed 250 g →
-100 g rice scenario. See [weekly meal planning](weekly-meal-plan.md).
+## Additional checks
+
+- Try a clarification → “eight total” → review eight diners → discard. The saved plan stays unchanged.
+- With the model unavailable, use Choose breakfast and confirm a catalog dish manually.
+- Refresh both roles; repeat a confirmation or preparation action. No duplicate menu or stock deduction occurs.
+- Start a second independent browser session. Its records are separate and the first household's IDs return 404.
+- The main navigation has no Pantry or purchase/approval tools. Those advanced APIs and their regression tests remain.

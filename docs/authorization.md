@@ -5,7 +5,7 @@ is no separate owner, administrator, or global cook role. The existing UI calls
 household decisions “owner approval”; any current `household` member has that
 permission. A cook can have a different assignment in each household.
 
-## Established permissions
+## API permissions (including retained advanced features)
 
 Every allowed action below also requires a current membership in the selected
 household. “No” means HTTP 403 for a member with the wrong role. A missing or
@@ -17,7 +17,9 @@ ended membership returns HTTP 404 without revealing household existence.
 | Add, edit or delete household food preferences | Yes | No |
 | Edit attendance, away diners, guests, serving time or dietary rules | Yes | No |
 | Read the shared recipe catalog and saved menu | Yes | Yes |
-| Save, reorder or clear a meal's menu | No | Yes |
+| Use the legacy menu editor to save, reorder or clear dishes | No | Yes |
+| Confirm selected dishes through the household selection endpoint | Yes | No |
+| Generate, edit and confirm a private weekly menu draft | Yes | Yes |
 | Read pantry, ingredient coverage and grocery shortages | Yes | Yes |
 | Record measured pantry stock or needs-check status | No | Yes |
 | Correct incoming order quantities/status/ETA | No | Yes |
@@ -27,7 +29,8 @@ ended membership returns HTTP 404 without revealing household existence.
 | Approve a party or purchase; change spending limits | Yes | No |
 | Record a manual partial delivery or cancel its remainder | Yes | Yes |
 | Complete a meal and deduct reviewed ingredient usage | No | Yes |
-| Request AI menu suggestions | Yes, advisory only | Yes, may confirm a menu |
+| Mark prepared using estimated recipe usage | No | Yes |
+| Request and confirm AI menu suggestions | Yes | Yes |
 | Confirm AI attendance/party changes | Yes | No |
 | Confirm AI pantry, coverage or delivery observations | No | Yes |
 | Read, reply, edit, discard or confirm an AI draft | Its author only | Its author only |
@@ -117,3 +120,23 @@ From `backend/`:
 ..\.venv\Scripts\python.exe -m pytest -q --tb=short
 ..\.venv\Scripts\python.exe -m alembic check
 ```
+
+
+## Simplified MVP screens
+
+The household now explicitly confirms menus through `POST /meals/{date}/{slot}/selection`.
+This is a product change from the earlier request-only UI. It uses `menus.confirm`,
+while the legacy `PUT /menu` endpoint remains cook-only. Weekly planning uses
+`menus.plan` for both roles. Draft ownership remains per user, and confirmation
+rechecks current access and the saved record revision.
+
+The household's three tabs are Home, Meal plan and Settings. The cook's two tabs
+are Cooking plan and Groceries. Pantry and purchase/approval UI routes are not
+registered in the main React app; their APIs retain the permissions above.
+Hiding a screen does not confer or revoke API permission.
+
+`POST /meals/{date}/{slot}/prepared` is cook-only. It uses a stable action key
+and expected meal revision, derives estimated usage on the server, and reuses
+the completion transaction. Missing stock stays unknown. Recorded stock that
+cannot cover the estimate becomes unknown; no balance can become negative.
+The original strict completion endpoint retains its measured-stock requirement.
