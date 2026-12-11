@@ -84,6 +84,7 @@ def calendar_view(db, household_id, start, end, *, include_earlier=False, lock_r
                 "is_party": entry.is_party if entry else False,
                 "serving_time": serving_time(slot, entry.serving_time if entry else None),
                 "requested_dishes": [recipes[id] for id in (entry.requested_recipe_ids if entry else []) if id in recipes],
+                "request_revision": entry.request_revision if entry else 0,
                 "dietary_rule": entry.dietary_rule if entry else "",
                 "dietary_tags": entry.dietary_tags if entry else [],
                 "completed_at": entry.completed_at if entry else None,
@@ -132,7 +133,7 @@ def write_meal(db, household_id, meal_date, slot, data, user):
     db.add_all(MealAbsence(meal_id=meal_id, diner_id=diner_id, household_id=household_id) for diner_id in data.absent_diner_ids)
 
 
-def write_dish_request(db, household_id, meal_date, slot, data, user):
+def write_dish_request(db, household_id, meal_date, slot, data, user, now):
     # A request is household intent, not permission to save the cook's menu.
     require_household(household_id, user, db, action='meals.write')
     db.scalar(select(Household).where(Household.id == household_id).with_for_update())
@@ -147,6 +148,9 @@ def write_dish_request(db, household_id, meal_date, slot, data, user):
     conflicts = menu_conflicts(meal, selected)
     if conflicts:
         raise HTTPException(422, ' '.join(c['message'] for c in conflicts))
-    values = {'requested_recipe_ids': data.recipe_ids}
+    if data.recipe_ids == [r['id'] for r in meal['requested_dishes']]:
+        return  # Repeated clicks do not send a second notification.
+    values = {'requested_recipe_ids': data.recipe_ids,
+              'request_revision': meal['request_revision'] + 1, 'request_updated_at': now}
     db.execute(insert(MealEntry).values(household_id=household_id, meal_date=meal_date, slot=slot, **values)
                .on_conflict_do_update(constraint='uq_meal_household_date_slot', set_=values))

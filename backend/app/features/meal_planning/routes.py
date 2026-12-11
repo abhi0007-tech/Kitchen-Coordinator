@@ -13,7 +13,8 @@ from app.core.schemas import Slot
 from app.db.session import get_db
 from app.features.households.models import Household, User
 from app.features.meal_planning.models import FoodRule
-from app.features.meal_planning.schemas import MealInput, RuleInput, DishRequestInput
+from app.features.meal_planning.schemas import MealInput, RuleInput, DishRequestInput, RequestSeenInput
+from app.features.meal_planning.notifications import request_inbox, mark_request_seen
 from app.features.meal_planning.service import calendar_view, find_rule, rule_view, write_meal, write_dish_request
 
 
@@ -22,10 +23,24 @@ router = APIRouter(prefix="/api/households/{household_id}", tags=["Household pla
 
 @router.put('/meals/{meal_date}/{slot}/dish-request')
 def save_dish_request(household_id: int, meal_date: date, slot: Slot, data: DishRequestInput,
-                      user: User = Depends(current_user), db: Session = Depends(get_db)):
-    write_dish_request(db, household_id, meal_date, slot, data, user)
+                      user: User = Depends(current_user), db: Session = Depends(get_db), now: datetime = Depends(current_time)):
+    write_dish_request(db, household_id, meal_date, slot, data, user, now)
     db.commit()
     return next(m for m in calendar_view(db, household_id, meal_date, meal_date) if m['slot'] == slot)
+
+
+@router.get('/dish-requests')
+def dish_request_notifications(household_id: int, start: date | None = None,
+        now: datetime = Depends(current_time), user: User = Depends(current_user), db: Session = Depends(get_db)):
+    return request_inbox(db, household_id, user, now, start)
+
+
+@router.post('/meals/{meal_date}/{slot}/dish-request/seen')
+def read_dish_request(household_id: int, meal_date: date, slot: Slot, data: RequestSeenInput,
+        user: User = Depends(current_user), db: Session = Depends(get_db)):
+    mark_request_seen(db, household_id, meal_date, slot, user, data)
+    db.commit()
+    return {'status': 'read'}
 
 
 @router.get("/rules")

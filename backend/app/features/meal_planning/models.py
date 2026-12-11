@@ -51,6 +51,7 @@ class MealEntry(Base):
         UniqueConstraint("id", "household_id", name="uq_meal_household"),
         CheckConstraint("slot IN ('breakfast', 'lunch', 'dinner')", name="ck_meal_slot"),
         CheckConstraint("guest_count >= 0", name="ck_meal_guest_count"),
+        CheckConstraint('request_revision >= 0', name='ck_meal_request_revision'),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
     household_id: Mapped[int] = mapped_column(ForeignKey("households.id", ondelete="CASCADE"), index=True)
@@ -64,6 +65,16 @@ class MealEntry(Base):
     dietary_tags: Mapped[list[str]] = mapped_column(JSON, default=list, server_default="[]")
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     requested_recipe_ids: Mapped[list[int]] = mapped_column(JSON, default=list, server_default="[]")
+    request_revision: Mapped[int] = mapped_column(Integer, default=0, server_default='0')
+    request_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class DishRequestSeen(Base):
+    __tablename__ = 'dish_request_seen'
+    __table_args__ = (CheckConstraint('request_revision > 0', name='ck_seen_request_revision'),)
+    meal_id: Mapped[int] = mapped_column(ForeignKey('meal_entries.id', ondelete='CASCADE'), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), primary_key=True)
+    request_revision: Mapped[int] = mapped_column(Integer)
 
 
 class MealAbsence(Base):

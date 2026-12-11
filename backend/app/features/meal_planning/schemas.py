@@ -71,3 +71,7 @@ class DishRequestInput(InputModel):
         if len(ids) != len(set(ids)):
             raise ValueError('Choose each dish once.')
         return ids
+
+
+class RequestSeenInput(InputModel):
+    expected_revision: Annotated[StrictInt, Field(gt=0)]

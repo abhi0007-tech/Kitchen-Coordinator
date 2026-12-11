@@ -10,6 +10,7 @@ ACTION_ROLES = MappingProxyType({
     'preferences.read': BOTH, 'preferences.write': HOUSEHOLD,
     'meals.read': BOTH, 'meals.write': HOUSEHOLD, 'meals.complete': COOK,
     'schedule.read': BOTH, 'recipes.read': BOTH, 'menus.write': COOK,
+    'requests.read': COOK, 'requests.seen': COOK,
     'pantry.read': BOTH, 'pantry.write': COOK,
     'groceries.read': BOTH, 'orders.read': BOTH, 'orders.write': COOK,
     'party.read': BOTH, 'party.plan': COOK, 'party.submit': COOK,
