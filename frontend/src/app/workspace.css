@@ -1,0 +1,94 @@
+/* Original Kitchen Coordinator layout, inspired by recipe-manager sidebars. */
+.kitchen-app { max-width: none; padding: 0; background: #f6f8f7; }
+.kitchen-app .app-header { min-height: 72px; padding: 12px 28px; background: white; border-bottom: 1px solid #e1e8e3; }
+.kitchen-app .brand { font-size: 1rem; }
+.kitchen-app main { padding: 0; }
+.workspace-grid { display: grid; grid-template-columns: 222px minmax(0, 1fr); min-height: calc(100svh - 140px); }
+.workspace-main { min-width: 0; padding: 26px 34px 48px; width: 100%; max-width: 1540px; margin: 0 auto; }
+.workspace-main .page-heading { margin-bottom: 24px; }
+.workspace-main .page-heading h1 { font-size: 1.35rem; letter-spacing: -.025em; margin: 0; }
+.workspace-main .page-heading .eyebrow { font-size: .72rem; margin-bottom: 3px; }
+.workspace-main .household-switcher { margin-bottom: 0; min-width: 0; max-width: min(100%, 360px); }
+.kitchen-app footer { padding: 18px 28px; background: white; }
+.workspace-grid .kitchen-navigation { margin: 0; padding: 30px 14px; border-right: 1px solid #e0e7e2; background: white; align-self: start; position: sticky; top: 0; min-height: calc(100svh - 72px); }
+.sidebar-label { text-transform: uppercase; letter-spacing: .12em; font-size: .68rem; color: #748379; margin: 0 14px 14px; font-weight: 700; }
+.workspace-grid .kitchen-navigation .tabs { display: flex; flex-direction: column; background: transparent; padding: 0; gap: 5px; }
+.workspace-grid .kitchen-navigation .tabs button, .sidebar-request-link { display: flex; align-items: center; gap: 13px; min-height: 48px; padding: 12px 15px; text-align: left; font-size: .9rem; border: 0; background: transparent; color: #526459; width: 100%; border-radius: 9px; }
+.workspace-grid .kitchen-navigation .tabs button[aria-current], .sidebar-request-link[aria-current] { background: #edf3e9; color: #234d37; font-weight: 700; border: 0; }
+.workspace-grid .kitchen-navigation button:hover { background: #f0f5ef; }
+.workspace-grid .kitchen-navigation svg { flex-shrink: 0; }
+.sidebar-request-link { margin-top: 8px; }
+.workspace-grid .more-tools { margin: 24px 5px 0; padding-top: 18px; border-top: 1px solid #e1e8e3; }
+.workspace-grid .more-tools summary { font-size: .78rem; }
+.workspace-grid .more-tools .button-row { display: flex; flex-direction: column; align-items: stretch; gap: 3px; }
+.workspace-grid .more-tools button { text-align: left; border: 0; background: transparent; font-size: .81rem; padding: 9px; }
+.sidebar-note { margin: 40px 8px 0; padding: 16px; border-radius: 12px; background: #f6f7ef; font-size: .82rem; color: #506143; }
+.sidebar-note p { font-size: .74rem; color: #71806a; margin: 10px 0 0; }
+.notification-button { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #dce5de; padding: 7px 12px; font-size: .8rem; }
+.request-count { display: inline-grid; place-items: center; min-width: 21px; height: 21px; padding: 0 5px; background: #a94926; border-radius: 20px; color: white; font-size: .7rem; font-weight: 700; }
+.sidebar-request-link .request-count { margin-left: auto; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.workspace-main .demo-guide { margin: 0 0 24px; }
+.workspace-main .demo-guide-toolbar { padding: 10px 14px; gap: 10px; }
+.workspace-main .demo-guide-toolbar .hint { font-size: .72rem; }
+.workspace-main .demo-label { font-size: .82rem; }
+.workspace-main .day-plan-heading h2 { font-size: clamp(1.4rem, 2.4vw, 1.9rem); }
+.meal-slot-picker { display: flex; gap: 6px; width: fit-content; max-width: 100%; padding: 5px; margin: 0 0 22px; background: #eaf0e8; border-radius: 11px; }
+.meal-slot-picker button { display: flex; align-items: center; gap: 8px; border: 0; background: transparent; font-size: .85rem; padding: 8px 14px; }
+.meal-slot-picker button:hover, .meal-slot-picker button[aria-pressed=true] { background: white; box-shadow: 0 1px 4px #1b3b2710; }
+.meal-slot-picker svg { width: 19px; height: 19px; }
+.workspace-main .daily-meal { border-radius: 14px; border-color: #dce5dd; box-shadow: 0 3px 12px #243c2d04; padding: 22px; }
+.workspace-main .daily-meal:first-child { border-top: 3px solid #d9b87e; }
+.workspace-main .daily-meal:nth-child(2) { border-top: 3px solid #96b58b; }
+.workspace-main .daily-meal:nth-child(3) { border-top: 3px solid #8c9eaf; }
+.workspace-main .daily-meal h3 { font-size: 1.5rem; }
+.workspace-main .daily-meal .eyebrow { font-size: .69rem; }
+.dish-search { max-width: 440px; margin: 20px 0; }
+.workspace-main .dish-options { gap: 10px; }
+.workspace-main .dish-options > label { margin: 0; min-height: 85px; background: #fff; border-color: #d9e3d8; padding: 16px; cursor: pointer; }
+.workspace-main .dish-options > label:has(input:checked) { background: #eff5e9; border-color: #6e9160; box-shadow: inset 0 0 0 1px #6e9160; }
+.workspace-main .dish-options strong { font-size: .96rem; }
+.workspace-main .dish-request .primary { margin-top: 18px; }
+.pantry-grid, .request-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.pantry-card h3 { text-transform: capitalize; margin-bottom: 8px; }
+.pantry-balance { font-size: 1.7rem; font-weight: 650; margin-bottom: 8px; }
+.request-card .section-heading { gap: 10px; flex-wrap: wrap; }
+.request-card.is-unread { border-left: 4px solid #bd714d; }
+.request-card h3 { font-size: 1.3rem; }
+.request-card .primary { margin-top: 20px; }
+@media (max-width: 1050px) {
+  .workspace-grid { grid-template-columns: 195px minmax(0, 1fr); }
+  .workspace-main { padding: 24px; }
+  .workspace-main .day-meals { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .kitchen-app .app-header { padding: 12px 16px; min-height: 64px; gap: 8px; }
+  .kitchen-app .brand { font-size: .82rem; gap: 8px; max-width: 190px; }
+  .kitchen-app .brand-mark { width: 32px; height: 32px; }
+  .kitchen-app .account { flex-direction: row; gap: 7px; align-items: center; }
+  .kitchen-app .account > span, .notification-label { display: none; }
+  .kitchen-app .account .text-button { padding: 5px; font-size: .74rem; }
+  .notification-button { padding: 7px; position: relative; border: 0; }
+  .notification-button .request-count { position: absolute; top: -3px; right: -5px; }
+  .workspace-grid { grid-template-columns: minmax(0, 1fr); }
+  .workspace-grid .kitchen-navigation { position: static; min-height: 0; padding: 10px 14px; border: 0; border-bottom: 1px solid #e0e7e2; }
+  .sidebar-label, .sidebar-note, .sidebar-request-link { display: none; }
+  .workspace-grid .kitchen-navigation .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
+  .workspace-grid .kitchen-navigation .tabs button { justify-content: center; flex-direction: column; gap: 3px; padding: 7px 2px; min-height: 56px; font-size: .72rem; line-height: 1.25; }
+  .workspace-grid .more-tools { margin: 5px 0 0; border: 0; padding: 0; }
+  .workspace-grid .more-tools summary { padding: 6px 0; font-size: .75rem; }
+  .workspace-grid .more-tools .button-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .workspace-main { padding: 18px 16px 32px; }
+  .workspace-main .page-heading { gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .workspace-main .page-heading h1 { font-size: 1.05rem; }
+  .workspace-main .demo-guide { margin-bottom: 18px; }
+  .workspace-main .demo-guide-toolbar { gap: 7px; }
+  .workspace-main .demo-role-switch button { padding: 5px 10px; font-size: .75rem; }
+  .workspace-main .demo-guide-toggle { font-size: .7rem; }
+  .workspace-main .daily-meal { padding: 18px; }
+  .meal-slot-picker { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .meal-slot-picker button { padding: 8px 4px; justify-content: center; gap: 5px; font-size: .75rem; }
+  .meal-slot-picker svg { width: 16px; height: 16px; }
+  .pantry-grid, .request-list { grid-template-columns: minmax(0, 1fr); }
+  .kitchen-app footer { padding: 16px; font-size: .75rem; }
+}

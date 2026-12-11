@@ -19,6 +19,12 @@ import Purchases from '../features/groceries/Purchases.jsx';
 import DemoBanner from '../demo/DemoBanner.jsx';
 import { initialMealSelection, initialGroceryWindow } from '../demo/navigation.js';
 import KitchenOverview from './KitchenOverview.jsx';
+import KitchenNavigation from './KitchenNavigation.jsx';
+import KitchenIcon from '../components/KitchenIcon.jsx';
+import Pantry from '../features/pantry/Pantry.jsx';
+import DishRequests from '../features/cook-schedule/DishRequests.jsx';
+import useDishRequests from '../features/cook-schedule/useDishRequests.js';
+import './workspace.css';
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -111,18 +117,41 @@ export default function App() {
     catch (error) { setError(error.message); }
   }
   const household = user?.households.find((item) => item.id === householdId);
+  const inbox = useDishRequests(household);
+  function navigate(next) {
+    setMealSelection(null);
+    if (next === 'purchases') openPurchases();
+    else setScreen(next);
+  }
+  function renderScreen() {
+    switch (screen) {
+      case 'today': return <DayPlan household={household} date={planDate} onDateChange={setPlanDate} openMeal={openPlanMeal} editMeal={editPlanMeal} openWeek={openWeek} />;
+      case 'weekly': return <WeeklyMealPlan household={household} initialWeek={weekDate} initialDay={weekDay} onWeekChange={setWeekDate} onDayChange={setWeekDay} openMeal={(date, slot) => openPlanMeal(date, slot, 'weekly')} openGroceries={openGroceries} />;
+      case 'meal': return <MealPlanDetail household={household} selection={mealSelection} selectMeal={(date, slot) => openPlanMeal(date, slot, mealSelection.origin)} editMeal={editPlanMeal} checkIngredients={checkIngredients} />;
+      case 'calendar': return <MealCalendar key={`${household.id}-${calendarSelection?.date}-${calendarSelection?.slot}`} household={household} initialSelection={calendarSelection} focused={!!mealSelection} selectMeal={(date, slot) => editPlanMeal(date, slot)} checkIngredients={checkIngredients} />;
+      case 'pantry': return <Pantry household={household} openGroceries={openGroceries} />;
+      case 'requests': return household.role === 'cook' && <DishRequests household={household} inbox={inbox} openMeal={(date, slot) => editPlanMeal(date, slot, 'requests')} />;
+      case 'overview': return <KitchenOverview household={household} navigate={navigate} openMeal={openMeal} />;
+      case 'purchases': return <Purchases key={household.id} household={household} initialWindow={groceryWindow} />;
+      case 'schedule': return <TodayTomorrow key={household.id} household={household} openMeal={openMeal} checkIngredients={checkIngredients} />;
+      case 'ingredients':
+      case 'groceries': return <Groceries key={`${household.id}-${screen}-${ingredientSelection?.date}-${ingredientSelection?.slot}`} household={household} focus={screen === 'ingredients' ? ingredientSelection : null} initialWindow={groceryWindow} openGroceries={openGroceries} openPurchases={openPurchases} onWindowChange={setGroceryWindow} />;
+      default: return <FoodPreferences key={household.id} household={household} />;
+    }
+  }
   return <div className={`app-shell${user ? ' kitchen-app' : ''}`}>
     <a className="skip-link" href="#main-content">Skip to content</a>
-    <header className="app-header"><div className="brand"><span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M7 17h18v3a9 9 0 0 1-18 0v-3Z" stroke="currentColor" strokeWidth="2" /><path d="M5 17h22M11 12c-3-3 3-4 0-7m6 7c-3-3 3-4 0-7m6 7c-3-3 3-4 0-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></span><span>Kitchen Coordinator</span></div>{user && <div className="account"><span>{user.name}</span><button className="text-button" onClick={signOut}>Sign out</button></div>}</header>
-    <main id="main-content">{error && <p role="alert" className="error">{error}</p>}{loading ? <p role="status">Opening your kitchen…</p> : !user ? <SignIn onSignIn={signIn} /> : <>
-      <div className="page-heading"><div><p className="eyebrow">{household ? household.role === 'cook' ? 'Cook dashboard' : 'Household dashboard' : 'Select your kitchen'}</p><h1>{household?.name || 'Choose a household'}</h1></div>
-        {(!household || household.role === 'cook' || user.households.length > 1) && <HouseholdSwitcher households={user.households} householdId={householdId} onChange={chooseHousehold} />}
+    <header className="app-header"><div className="brand"><span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M7 17h18v3a9 9 0 0 1-18 0v-3Z" stroke="currentColor" strokeWidth="2" /><path d="M5 17h22M11 12c-3-3 3-4 0-7m6 7c-3-3 3-4 0-7m6 7c-3-3 3-4 0-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></span><span>Kitchen Coordinator</span></div>
+      {user && <div className="account">{household?.role === 'cook' && <button className="notification-button" aria-label={inbox.error ? 'Cook notifications unavailable' : `Cook notifications, ${inbox.data?.unread_count || 0} unread`} onClick={() => { setScreen('requests'); inbox.refresh(); }}><KitchenIcon name="requests" /><span className="notification-label">Requests</span>{inbox.error ? <span className="request-count">!</span> : inbox.data?.unread_count > 0 && <span className="request-count">{inbox.data.unread_count}</span>}</button>}<span>{user.name}</span><button className="text-button" onClick={signOut}>Sign out</button></div>}
+    </header>
+    <main id="main-content">{error && <p role="alert" className="error">{error}</p>}{loading ? <p role="status">Opening your kitchen…</p> : !user ? <SignIn onSignIn={signIn} /> : household ? <div className="workspace-grid">
+      <KitchenNavigation screen={screen} cook={household.role === 'cook'} unread={inbox.data?.unread_count || 0} navigate={navigate} />
+      <div className="workspace-main"><div className="page-heading"><div><p className="eyebrow">{household.role === 'cook' ? 'Cook dashboard' : 'Household dashboard'}</p><h1>{household.name}</h1></div>{(household.role === 'cook' || user.households.length > 1) && <HouseholdSwitcher households={user.households} householdId={householdId} onChange={chooseHousehold} />}</div>
+        <DemoBanner key={household.id} household={household} onRoleChange={(nextUser) => signIn(nextUser, true)} openMeal={openMeal} openGroceries={openGroceries} openWeekly={() => setScreen('weekly')} screen={screen} />
+        {household.role === 'cook' && inbox.data?.unread_count > 0 && <span className="sr-only" role="status">{inbox.data.unread_count} new household dish requests</span>}
+        <div className="screen-content" key={`${user.id}-${household.id}-${household.role}`}>{mealSelection && ['meal', 'calendar'].includes(screen) && <button className="back-to-plan" onClick={() => setScreen(screen === 'calendar' ? 'meal' : mealSelection.origin)}>{screen === 'calendar' ? 'Back to meal' : mealSelection.origin === 'weekly' ? 'Back to weekly plan' : mealSelection.origin === 'requests' ? 'Back to dish requests' : 'Back to daily plan'}</button>}{renderScreen()}</div>
       </div>
-      {household ? <>
-      <DemoBanner key={household.id} household={household} onRoleChange={(nextUser) => signIn(nextUser, true)} openMeal={openMeal} openGroceries={openGroceries} openWeekly={() => setScreen('weekly')} screen={screen} />
-      <nav className="kitchen-navigation" aria-label="Kitchen screens"><div className="tabs">{[['today', 'Today'], ['weekly', 'Weekly plan'], ['calendar', 'Meal calendar'], ['groceries', 'Groceries']].map(([key, label]) => <button key={key} aria-current={(screen === key || key === 'groceries' && screen === 'ingredients') ? 'page' : undefined} onClick={() => { setMealSelection(null); setScreen(key); }}>{label}</button>)}</div><details className="more-tools" key={screen} open={['schedule', 'preferences', 'purchases'].includes(screen)}><summary>More kitchen tools</summary><div className="button-row"><button aria-current={screen === 'schedule' ? 'page' : undefined} onClick={() => setScreen('schedule')}>Today &amp; Tomorrow</button><button aria-current={screen === 'overview' ? 'page' : undefined} onClick={() => setScreen('overview')}>Start here</button><button aria-current={screen === 'preferences' ? 'page' : undefined} onClick={() => setScreen('preferences')}>Food preferences</button><button aria-current={screen === 'purchases' ? 'page' : undefined} onClick={() => openPurchases()}>Purchases & deliveries</button></div></details></nav>
-      <div className="screen-content" key={`${user.id}-${household.id}-${household.role}`}>{mealSelection && ['meal', 'calendar'].includes(screen) && <button className="back-to-plan" onClick={() => setScreen(screen === 'calendar' ? 'meal' : mealSelection.origin)}>{screen === 'calendar' ? 'Back to meal' : mealSelection.origin === 'weekly' ? 'Back to weekly plan' : 'Back to daily plan'}</button>}{screen === 'today' ? <DayPlan household={household} date={planDate} onDateChange={setPlanDate} openMeal={openPlanMeal} editMeal={editPlanMeal} openWeek={openWeek} /> : screen === 'meal' ? <MealPlanDetail household={household} selection={mealSelection} editMeal={editPlanMeal} checkIngredients={checkIngredients} /> : screen === 'weekly' ? <WeeklyMealPlan household={household} initialWeek={weekDate} initialDay={weekDay} onWeekChange={setWeekDate} onDayChange={setWeekDay} openMeal={(date, slot) => openPlanMeal(date, slot, 'weekly')} openGroceries={openGroceries} /> : screen === 'overview' ? <KitchenOverview household={household} navigate={setScreen} openMeal={openMeal} /> : screen === 'purchases' ? <Purchases key={household.id} household={household} initialWindow={groceryWindow} /> : screen === 'calendar' ? <MealCalendar key={`${household.id}-${calendarSelection?.date}-${calendarSelection?.slot}`} household={household} initialSelection={calendarSelection} focused={!!mealSelection} checkIngredients={checkIngredients} /> : screen === 'schedule' ? <TodayTomorrow key={household.id} household={household} openMeal={openMeal} checkIngredients={checkIngredients} /> : ['groceries', 'ingredients'].includes(screen) ? <Groceries key={`${household.id}-${screen}-${ingredientSelection?.date}-${ingredientSelection?.slot}`} household={household} focus={screen === 'ingredients' ? ingredientSelection : null} initialWindow={groceryWindow} openGroceries={openGroceries} openPurchases={openPurchases} onWindowChange={setGroceryWindow} /> : <FoodPreferences key={household.id} household={household} />}</div>
-    </> : <p>{user.households.length ? 'Choose the active household before opening its schedule or making changes.' : 'No household is assigned to this account.'}</p>}</>}</main>
+    </div> : <section className="workspace-main"><h1>Choose a household</h1><HouseholdSwitcher households={user.households} householdId={householdId} onChange={chooseHousehold} /><p>{user.households.length ? 'Choose the active household before opening its schedule or making changes.' : 'No household is assigned to this account.'}</p></section>}</main>
     <footer><span>Good meals start with a little coordination.</span><ConnectionStatus /></footer>
   </div>;
 }

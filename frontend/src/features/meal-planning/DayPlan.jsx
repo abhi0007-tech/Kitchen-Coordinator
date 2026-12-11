@@ -4,6 +4,7 @@ import { displayTime, estimateTime } from '../../lib/dates.js';
 import { dayLabel, moveDays } from '../../lib/weeks.js';
 import { mealPresentation, mealTitle } from '../../lib/mealPresentation.js';
 import './day-plan.css';
+import MealSlotPicker from './MealSlotPicker.jsx';
 
 export default function DayPlan({ household, date, onDateChange, openMeal, editMeal, openWeek }) {
   const [schedule, setSchedule] = useState(null);
@@ -31,6 +32,7 @@ export default function DayPlan({ household, date, onDateChange, openMeal, editM
   return <section className="day-plan" aria-labelledby="day-plan-title">
     <header className="day-plan-heading"><div><p className="eyebrow">{!date || day === schedule?.today ? 'Today’s meals' : 'Daily meal plan'}</p><h2 id="day-plan-title">{day ? dayLabel(day, { weekday: 'long', day: 'numeric', month: 'long' }) : 'Today'}</h2></div><button onClick={() => openWeek(day)}>View full week</button></header>
     <div className="day-controls"><button disabled={!day} onClick={() => onDateChange(moveDays(day, -1))}>← <span>Previous day</span></button><button onClick={() => { onDateChange(null); setRefresh((value) => value + 1); }}>Today</button><button disabled={!day} onClick={() => onDateChange(moveDays(day, 1))}><span>Next day</span> →</button><span className="hint">{household.timezone}</span></div>
+    <MealSlotPicker disabled={!day} onSelect={(slot) => openMeal(day, slot)} />
     {error ? <div className="plan-load-error" role="alert"><p>Could not load this day’s meals. {error}</p><button onClick={() => setRefresh((value) => value + 1)}>Retry meals</button></div> : !schedule ? <p role="status">Loading today’s meals…</p> : !selected?.meals.length ? <div className="panel"><p>No meal slots were returned for this date.</p><button onClick={() => setRefresh((value) => value + 1)}>Reload meals</button></div> : <div className="day-meals" role="region" aria-label="Daily meals">{['breakfast', 'lunch', 'dinner'].map((slot) => {
       const meal = selected.meals.find((meal) => meal.slot === slot);
       if (!meal) return <article className="daily-meal" key={slot}><p className="eyebrow">{mealTitle(slot)}</p><h3>Meal information unavailable</h3><button onClick={() => setRefresh((value) => value + 1)}>Retry meals</button></article>;

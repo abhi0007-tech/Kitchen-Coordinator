@@ -10,6 +10,7 @@ import MealCompletion from '../cook-schedule/MealCompletion.jsx';
 import AssistantPanel from '../assistant/AssistantPanel.jsx';
 import Disclosure from '../../components/Disclosure.jsx';
 import DishRequest from './DishRequest.jsx';
+import MealSlotPicker from './MealSlotPicker.jsx';
 
 function dateObject(value) { return new Date(`${value}T12:00:00`); }
 function weekFor(value) {
@@ -18,7 +19,7 @@ function weekFor(value) {
 }
 const title = (slot) => slot.charAt(0).toUpperCase() + slot.slice(1);
 
-export default function MealCalendar({ household, initialSelection, checkIngredients, focused = false }) {
+export default function MealCalendar({ household, initialSelection, checkIngredients, selectMeal, focused = false }) {
   const [day, setDay] = useState(() => initialSelection?.date || new Intl.DateTimeFormat('en-CA', { timeZone: household.timezone || 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()));
   const [slot, setSlot] = useState(initialSelection?.slot || 'dinner');
   const [meals, setMeals] = useState(null);
@@ -40,6 +41,7 @@ export default function MealCalendar({ household, initialSelection, checkIngredi
   const selected = meals?.find((meal) => meal.slot === slot);
   return <section aria-labelledby="calendar-title">
     <div className="section-heading"><div><h2 id="calendar-title">{focused ? `${title(slot)} details` : 'Your meal calendar'}</h2><p className="muted">{readOnly ? 'Saved plans, serving times, and portions for your kitchen.' : 'Plan who’s home, who’s out, and who’s joining.'}</p></div><button type="button" onClick={() => { setRefresh((value) => value + 1); setNotice(''); }}>Refresh plan</button></div>
+    {focused && <MealSlotPicker selected={slot} onSelect={(next) => selectMeal(day, next)} />}
     <Disclosure title="Plan with a message" hint="Optional AI help · describe a change, review it, then save." defaultOpen={!focused && !!household.demo}>
       <AssistantPanel household={household} context={{ surface: readOnly ? 'meal' : 'calendar', meal_date: day, slot }} onApplied={() => setRefresh((value) => value + 1)} />
     </Disclosure>

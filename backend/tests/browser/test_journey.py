@@ -38,6 +38,8 @@ def open_schedule(page):
 
 
 def open_calendar(page):
+    if page.locator('.more-tools').get_attribute('open') is None:
+        page.get_by_role('navigation', name='Kitchen screens').get_by_text('More kitchen tools', exact=True).click()
     page.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Meal calendar').click()
     page.get_by_label('Choose a date').fill(SATURDAY)
     expect(page.locator('.meal-cards')).to_be_visible()
