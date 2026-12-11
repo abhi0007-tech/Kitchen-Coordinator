@@ -18,7 +18,7 @@ export default function SignIn({ onSignIn }) {
   return <><div className="welcome-layout"><section className="welcome-story" aria-labelledby="welcome-title">
     <p className="eyebrow">One kitchen. Everyone in sync.</p><h1 id="welcome-title">From “who’s home?”<br />to “dinner’s ready.”</h1>
     <p className="welcome-description">A shared space for your household and cook to plan meals, prepare the right portions, and shop for what is missing.</p>
-    <ol className="welcome-steps"><li><span aria-hidden="true">1</span><div><strong>Plan together</strong><p>Set diners, guests, meal times, and food rules.</p></div></li><li><span aria-hidden="true">2</span><div><strong>Prepare with confidence</strong><p>The cook chooses dishes; quantities and start times follow.</p></div></li><li><span aria-hidden="true">3</span><div><strong>Buy only what you need</strong><p>Check the pantry and see one shared grocery list.</p></div></li></ol>
+    <ol className="welcome-steps"><li><span aria-hidden="true">1</span><div><strong>Plan together</strong><p>Ask for meal ideas and choose what you would like to eat.</p></div></li><li><span aria-hidden="true">2</span><div><strong>Prepare with confidence</strong><p>Your cook receives confirmed meals, people, and serving times.</p></div></li><li><span aria-hidden="true">3</span><div><strong>Buy only what you need</strong><p>Grocery quantities follow the plan automatically.</p></div></li></ol>
   </section><section className="sign-in panel" aria-labelledby="sign-in-title">
     <p className="eyebrow">Your kitchen is waiting</p><h2 id="sign-in-title">Welcome back</h2>
     <p className="muted">Sign in as a household member or an assigned cook.</p>

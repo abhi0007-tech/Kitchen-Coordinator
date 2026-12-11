@@ -11,7 +11,7 @@ import { requestDateHint } from '../../demo/navigation.js';
 const balance = (row, unit) => row?.state === 'confirmed' ? `${row.quantity} ${unit}` : 'Unknown';
 const namesOut = (meal) => meal.usual_diners.filter((d) => meal.absent_diner_ids.includes(d.id)).map((d) => d.name).join(', ') || 'Nobody';
 
-export default function AssistantPanel({ household, context, onApplied }) {
+export default function AssistantPanel({ household, context, onApplied, compact = false }) {
   const [config, setConfig] = useState(null), [pending, setPending] = useState([]);
   const [message, setMessage] = useState(''), [key, setKey] = useState(newKey);
   const [draft, setDraft] = useState(null), [reply, setReply] = useState(''), [replyKey, setReplyKey] = useState(newKey);
@@ -45,29 +45,30 @@ export default function AssistantPanel({ household, context, onApplied }) {
   }
   function startNew() { setDraft(null); setEditing(null); setMessage(''); setKey(newKey()); setError(''); setNotice(''); }
   return <section className="panel assistant-panel" aria-labelledby="assistant-title">
-    <div className="section-heading"><div><p className="eyebrow">Message · review · confirm</p><h3 id="assistant-title">Kitchen assistant</h3></div>{draft && <button disabled={busy} onClick={startNew}>New request</button>}</div>
+    <div className="section-heading"><div><p className="eyebrow">Message · review · confirm</p><h3 id="assistant-title">{compact ? "Ask your kitchen assistant" : "Kitchen assistant"}</h3></div>{draft && <button disabled={busy} onClick={startNew}>New request</button>}</div>
     <ol className="assistant-steps" aria-label="Request steps"><li>1 · Write</li><li>2 · Review</li><li>3 · Confirm</li></ol>
-    <p className="hint">Review means check before saving: the assistant proposes changes; it has not changed your calendar or pantry. Confirm saves the displayed changes. {context.meal_date && `Selected meal: ${context.meal_date} ${context.slot || ''}.`}</p>
-    <details><summary>Where AI helps</summary><p className="hint">The server-side LLM reads messages, suggests dishes from our recipes, and interprets pantry observations. FastAPI checks access and food rules and calculates people, quantities, cooking times, and groceries. Nothing is saved until you confirm. Demo responses are labelled when they use offline examples.</p></details>
+    {!compact && <p className="hint">Review means check before saving: the assistant proposes changes; it has not changed your calendar or pantry. Confirm saves the displayed changes. {context.meal_date && `Selected meal: ${context.meal_date} ${context.slot || ''}.`}</p>}
+    {compact && <p className="hint">Tell us about guests, dietary needs, or dishes you would like. Review the plan before confirming.</p>}
+    {!compact && <details><summary>Where AI helps</summary><p className="hint">The server-side LLM reads messages, suggests dishes from our recipes, and interprets pantry observations. FastAPI checks access and food rules and calculates people, quantities, cooking times, and groceries. Nothing is saved until you confirm. Demo responses are labelled when they use offline examples.</p></details>}
     <details><summary>How dates and requests work</summary><p className="hint">Dates use {household.timezone}. {requestDateHint(household)} The review shows what is saved now and what will change. You can edit it, save it, or discard it.</p></details>
     {!draft && <DemoAssistantExamples household={household} busy={busy} onSelect={(value) => { setMessage(value); setKey(newKey()); }} />}
-    {config && !config.available && <p className="review-message">The assistant is not configured. You can continue using every manual form.</p>}
+    {config && !config.available && <p className="review-message">The assistant is not configured. You can still choose meals using the dish buttons above.</p>}
     {config?.mode === 'demo' && <p className="badge review">Offline demo responses</p>}
-    {error && <p className="error" role="alert">{error}<span className="hint">You can still use the manual {context.surface === 'pantry' ? 'pantry checks' : 'meal form'} on this screen.</span></p>}{notice && <p className="success" role="status">{notice}</p>}
-    {!draft && <><form onSubmit={submit}><fieldset disabled={busy || config?.available === false}><label>Your request<textarea required maxLength={4000} rows={3} value={message} onChange={(e) => { setMessage(e.target.value); setKey(newKey()); }} placeholder={household.role === 'household' ? 'Rahul and I are out Friday dinner. Add 8 guests Saturday at 7 PM, vegetarian, budget ₹3,000.' : context.surface === 'pantry' ? 'I checked the container and there is 500 g of rice left.' : 'Suggest a vegetarian menu for this dinner.'} /></label><button className="primary">{busy ? 'Preparing draft…' : 'Review request'}</button></fieldset></form>
+    {error && <p className="error" role="alert">{error}<span className="hint">{compact ? 'Your saved meals are unchanged. You can still choose dishes manually above.' : `You can still use the manual ${context.surface === 'pantry' ? 'pantry checks' : 'meal form'} on this screen.`}</span></p>}{notice && <p className="success" role="status">{notice}</p>}
+    {!draft && <><form onSubmit={submit}><fieldset disabled={busy || config?.available === false}><label>Your request<textarea required maxLength={4000} rows={3} value={message} onChange={(e) => { setMessage(e.target.value); setKey(newKey()); }} placeholder={compact ? "Tomorrow we have six guests. Keep dinner vegetarian and suggest something special." : household.role === 'household' ? 'Rahul and I are out Friday dinner. Add 8 guests Saturday at 7 PM, vegetarian, budget ₹3,000.' : context.surface === 'pantry' ? 'I checked the container and there is 500 g of rice left.' : 'Suggest a vegetarian menu for this dinner.'} /></label><button className="primary">{busy ? 'Preparing draft…' : 'Review request'}</button></fieldset></form>
       {pending.length > 0 && <details><summary>Resume a saved private draft</summary><ul>{pending.map((row) => <li key={row.id}><button disabled={busy} onClick={() => action(`/drafts/${row.id}`, undefined, 'GET')}>{row.context.meal_date || 'Kitchen request'} · {row.context.slot || row.context.surface} · {row.status}</button></li>)}</ul></details>}
     </>}
     {draft && <>
-      <p className="hint">Draft date: {draft.anchor_date} · {draft.mode === 'stub' || draft.mode === 'demo' ? 'Demo model' : 'Assistant proposal'} · {({ preview: 'Ready for your review', clarifying: 'One detail needed', confirmed: 'Saved', discarded: 'Discarded' })[draft.status] || draft.status}</p>
+      {!compact && <p className="hint">Draft date: {draft.anchor_date} · {draft.mode === 'stub' || draft.mode === 'demo' ? 'Demo model' : 'Assistant proposal'} · {({ preview: 'Ready for your review', clarifying: 'One detail needed', confirmed: 'Saved', discarded: 'Discarded' })[draft.status] || draft.status}</p>}
       <details><summary>Conversation</summary><ul>{draft.messages.map((m, i) => <li key={i}><strong>{m.role === 'user' ? 'You' : 'Assistant'}:</strong> {m.content}</li>)}</ul></details>
       {draft.question && <p className="review-message" role="status"><strong>{draft.question}</strong></p>}
       {draft.preview.current_meals && <details open><summary>Updated saved meals</summary><ul>{draft.preview.current_meals.map((meal) => <li key={`${meal.meal_date}-${meal.slot}`}>{meal.meal_date} {meal.slot}: {meal.portions} diners · {meal.serving_time?.slice(0, 5) || 'Time needed'} · {meal.menu.map((r) => r.name).join(', ') || 'Choose dishes'} · {meal.dietary_rule || 'No meal-specific rule'}</li>)}</ul></details>}
-      {draft.status === 'preview' && <DraftPreview draft={draft} />}
+      {draft.status === 'preview' && <DraftPreview draft={draft} compact={compact} />}
       {['preview', 'clarifying'].includes(draft.status) && <>
         {!editing && <form onSubmit={respond}><fieldset disabled={busy}><label>{draft.status === 'clarifying' ? 'Your answer' : 'Adjust this request'}<input required maxLength={4000} value={reply} onChange={(e) => { setReply(e.target.value); setReplyKey(newKey()); }} placeholder={draft.status === 'clarifying' ? 'e.g. eight total' : 'e.g. make it 6 additional guests'} /></label><button>{busy ? 'Preparing…' : draft.status === 'clarifying' ? 'Answer & review' : 'Update draft'}</button></fieldset></form>}
         {editing ? <IntentEditor intent={editing} setIntent={setEditing} draft={draft} busy={busy} onCancel={() => setEditing(null)} onSave={() => action(`/drafts/${draft.id}`, { version: draft.version, intent: editing }, 'PATCH')} /> : <div className="button-row assistant-actions">
           {draft.status === 'preview' && <button className="primary" disabled={busy} onClick={() => action(`/drafts/${draft.id}/confirm`, { version: draft.version })}>Confirm displayed changes</button>}
-          <button disabled={busy} onClick={() => setEditing(structuredClone(draft.intent))}>Edit proposed values</button>
+          {!compact && <button disabled={busy} onClick={() => setEditing(structuredClone(draft.intent))}>Edit proposed values</button>}
           <button disabled={busy} onClick={() => action(`/drafts/${draft.id}/discard`, { version: draft.version })}>Discard draft</button>
         </div>}
       </>}
@@ -79,7 +80,7 @@ function Values({ rows }) {
   return <div className="draft-values"><div className="draft-value-heading"><strong>Field</strong><strong>Existing</strong><strong>Proposed</strong></div>{rows.map(([label, before, after]) => <div key={label}><span>{label}</span><span>{before ?? 'Not set'}</span><strong>{after ?? 'Not set'}</strong></div>)}</div>;
 }
 
-function DraftPreview({ draft }) {
+function DraftPreview({ draft, compact = false }) {
   const preview = draft.preview;
   return <div className="draft-preview">
     <h4>Review all changes together</h4>
@@ -96,7 +97,7 @@ function DraftPreview({ draft }) {
         ['Menu', before.menu.map((r) => r.name).join(', ') || 'Choose dishes', after.menu.map((r) => r.name).join(', ') || 'Choose dishes'],
         ['Party budget', budget_before === null ? null : rupees(Number(budget_before).toFixed(2)), budget_after === null ? null : rupees(Number(budget_after).toFixed(2))],
       ].filter(([label, before, after]) => label === 'Portions' || before !== after)} />
-      <details><summary>Scaled ingredients & estimated schedule</summary><SavedMenu meal={after} /></details>
+      {!compact && <details><summary>Scaled ingredients & estimated schedule</summary><SavedMenu meal={after} /></details>}
     </article>)}
     {preview.menus.map((menu, i) => <div className="review-message" key={i}><strong>{menu.date} {menu.slot} · {menu.apply ? 'Proposed menu / substitution' : 'Read-only menu suggestion — cook must save'}</strong><p>{menu.reason}</p>{!menu.apply && <SavedMenu meal={{ ...preview.meals.find((m) => m.date === menu.date && m.slot === menu.slot)?.after, ...menu.suggested }} />}</div>)}
     {preview.pantry.map((row) => <article className="draft-card" key={`${row.ingredient}-${row.unit}`}><h4>{row.ingredient}</h4><Values rows={[[`Physical balance (${row.unit})`, balance(row.before, row.unit), balance(row.after, row.unit)]]} /><p className="hint">A measured check replaces the balance. A delivery adds only the quantity actually received.</p></article>)}
@@ -106,7 +107,7 @@ function DraftPreview({ draft }) {
     })}
     {preview.receipts.map((row) => <article className="draft-card" key={row.before.id}><h4>Receive existing order #{row.before.id} · {row.before.ingredient_key}</h4><Values rows={[[`Received (${row.before.unit})`, row.before.received_quantity, row.after.received_quantity], [`Still expected (${row.before.unit})`, row.before.outstanding_quantity, row.after.outstanding_quantity]]} /></article>)}
     {preview.party_reviews.map((party) => <div className="review-message" key={party.meal_id}><strong>Party review: {party.status.replaceAll('_', ' ')}</strong><p>Budget {rupees(party.snapshot.budget)} · Known estimate {rupees(party.estimated_cost)}. This draft does not approve spending.</p>{party.missing_prices.length > 0 && <p>Missing prices: {party.missing_prices.join(', ')}. These remain unknown; continue in Party review after saving.</p>}</div>)}
-    <details><summary>Grocery coverage after these changes</summary><ul>{preview.groceries_after.items.map((item) => <li key={`${item.ingredient_key}-${item.unit}`}><strong>{item.ingredient}</strong>: {item.total_needed} {item.unit} needed · {item.stock_covered} measured stock · {item.meal_coverage} meal-only coverage · {item.orders_covered} incoming · {item.remaining_to_buy} to buy{item.needs_check ? ' · Exact balance needs checking' : ''}{item.needs_recheck ? ' · Meal coverage needs rechecking' : ''}</li>)}</ul></details>
+    {!compact && <details><summary>Grocery coverage after these changes</summary><ul>{preview.groceries_after.items.map((item) => <li key={`${item.ingredient_key}-${item.unit}`}><strong>{item.ingredient}</strong>: {item.total_needed} {item.unit} needed · {item.stock_covered} measured stock · {item.meal_coverage} meal-only coverage · {item.orders_covered} incoming · {item.remaining_to_buy} to buy{item.needs_check ? ' · Exact balance needs checking' : ''}{item.needs_recheck ? ' · Meal coverage needs rechecking' : ''}</li>)}</ul></details>}
     {preview.notes.length > 0 && <ul className="hint">{preview.notes.map((note, i) => <li key={i}>{note}</li>)}</ul>}
   </div>;
 }

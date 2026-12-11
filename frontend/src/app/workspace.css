@@ -1,5 +1,5 @@
 /* Original Kitchen Coordinator layout, inspired by recipe-manager sidebars. */
-.kitchen-app { max-width: none; padding: 0; background: #f6f8f7; }
+.app-shell.kitchen-app { max-width: none; padding: 0; background: #f6f8f7; }
 .kitchen-app .app-header { min-height: 72px; padding: 12px 28px; background: white; border-bottom: 1px solid #e1e8e3; }
 .kitchen-app .brand { font-size: 1rem; }
 .kitchen-app main { padding: 0; }

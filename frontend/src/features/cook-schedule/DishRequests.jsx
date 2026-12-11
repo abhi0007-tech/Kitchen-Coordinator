@@ -4,7 +4,7 @@ import { displayTime } from '../../lib/dates.js';
 import { dayLabel } from '../../lib/weeks.js';
 import { mealTitle } from '../../lib/mealPresentation.js';
 
-export default function DishRequests({ household, inbox, openMeal }) {
+export default function DishRequests({ household, inbox, openMeal, readOnly = false }) {
   const [error, setError] = useState(''), [busy, setBusy] = useState(false);
   async function review(item) {
     setBusy(true); setError('');
@@ -14,7 +14,7 @@ export default function DishRequests({ household, inbox, openMeal }) {
     } catch (e) { setError(e.message); }
     finally { setBusy(false); }
   }
-  return <section aria-labelledby="requests-title"><div className="section-heading"><div><p className="eyebrow">From your household</p><h2 id="requests-title">Dish requests</h2><p className="muted">Review what they would like. Opening a request marks it read; you still choose and save the menu.</p></div><button onClick={inbox.refresh}>Refresh requests</button></div>
+  return <section aria-labelledby="requests-title"><div className="section-heading"><div><p className="eyebrow">From your household</p><h2 id="requests-title">{readOnly ? 'Household updates' : 'Dish requests'}</h2><p className="muted">{readOnly ? 'Open an update to see the saved meal and mark the update read.' : 'Review what they would like. Opening a request marks it read; you still choose and save the menu.'}</p></div><button onClick={inbox.refresh}>Refresh requests</button></div>
     {(inbox.error || error) && <p role="alert" className="error">{inbox.error || error} <button onClick={() => { setError(''); inbox.refresh(); }}>Retry requests</button></p>}
     {!inbox.data && !inbox.error && <p role="status">Checking household requests…</p>}
     {inbox.data && !inbox.data.items.length && <div className="panel"><h3>You’re all caught up</h3><p>No household dish requests for the upcoming meals. New requests will appear here.</p></div>}

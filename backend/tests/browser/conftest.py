@@ -10,6 +10,7 @@ import socket
 from threading import Thread
 from time import monotonic, sleep
 from uuid import uuid4
+from pathlib import Path
 
 import pytest
 from playwright.sync_api import expect, sync_playwright
@@ -105,9 +106,17 @@ def browser():
 
 
 @pytest.fixture
-def pages(browser, browser_app):
-    contexts = [browser.new_context(viewport={'width': 390, 'height': 844},
-                                   locale='en-IN', timezone_id='Asia/Kolkata') for _ in range(2)]
+def pages(browser, browser_app, request):
+    recording = os.environ.get('KC_RECORD_DEMO') == 'true' and request.node.name == 'test_guided_demo_confirms_scales_revises_and_preserves_isolation'
+    directory = Path(__file__).resolve().parents[3] / '.local/mvp-review'
+    contexts = []
+    for index in range(2):
+        options = {'viewport': {'width': 1280, 'height': 900} if recording and index == 0 else {'width': 390, 'height': 844},
+                   'locale': 'en-IN', 'timezone_id': 'Asia/Kolkata'}
+        if recording and index == 0:
+            directory.mkdir(parents=True, exist_ok=True)
+            options.update(record_video_dir=str(directory / 'raw-video'), record_video_size={'width': 1280, 'height': 900})
+        contexts.append(browser.new_context(**options))
     errors, external = [], []
     from urllib.parse import urlsplit
 
@@ -130,5 +139,8 @@ def pages(browser, browser_app):
         assert errors == [], f'Browser JavaScript errors: {errors}'
         assert external == [], 'The browser attempted non-local traffic'
     finally:
+        video = result[0].video if recording and result else None
         for context in contexts:
             context.close()
+        if video:
+            video.save_as(str(directory / 'kitchen-coordinator-walkthrough.webm'))
