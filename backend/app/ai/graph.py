@@ -38,6 +38,14 @@ def merge(previous, extracted, context):
     for field, keys in [('meals', ('date_text', 'slot')), ('menu_requests', ('date_text', 'slot')), ('pantry', ('kind', 'ingredient', 'date_text', 'slot'))]:
         for patch in extracted.model_dump(mode='json')[field]:
             index = next((i for i, old in enumerate(result[field]) if identity(old, keys) == identity(patch, keys)), None)
+            # Resolve a single slot-less draft after asking which meal it means.
+            # Multiple unresolved meals must not be guessed or collapsed.
+            if index is None and field in ('meals', 'menu_requests') and patch.get('slot'):
+                unresolved = [i for i, old in enumerate(result[field])
+                              if old.get('slot') is None
+                              and identity(old, ('date_text',)) == identity(patch, ('date_text',))]
+                if len(unresolved) == 1:
+                    index = unresolved[0]
             if index is None:
                 result[field].append(patch)
             else:

@@ -35,6 +35,24 @@ def test_weekly_demo_drafts_can_be_discarded_without_creating_demand(browser_app
     assert page.context.request.get(meal).json()['menu'] == []
 
 
+def test_everyday_guest_request_reaches_review_after_focused_questions(browser_app, pages):
+    page, _ = pages
+    app.dependency_overrides[get_ai_model] = lambda: DemoModel()
+    enter(page, browser_app)
+    page.get_by_label('Your request', exact=True).fill('Tomorrow 4 more Guests , And 2 vegetarian and 2 non vegetarian')
+    page.get_by_role('button', name='Review request', exact=True).click()
+    panel = page.locator('.assistant-panel')
+    expect(panel.get_by_role('status')).to_contain_text('Which meal on 2026-12-04')
+    page.get_by_label('Your answer', exact=True).fill('dinner')
+    page.get_by_role('button', name='Answer & review', exact=True).click()
+    expect(panel.get_by_role('status')).to_contain_text('Separate vegetarian and non-vegetarian portions')
+    page.get_by_label('Your answer', exact=True).fill('guests only')
+    page.get_by_role('button', name='Answer & review', exact=True).click()
+    # Friday's seeded two absences remain: two household diners + four guests.
+    expect(panel.locator('.preview-headline')).to_contain_text('6 diners')
+    expect(panel.get_by_role('button', name='Confirm displayed changes', exact=True)).to_be_visible()
+
+
 def test_guided_demo_confirms_scales_revises_and_preserves_isolation(browser_app, pages):
     page, independent = pages
     app.dependency_overrides[get_ai_model] = lambda: DemoModel()

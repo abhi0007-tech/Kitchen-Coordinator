@@ -31,7 +31,9 @@ class DemoModel:
                             ('six', 6), ('seven', 7), ('eight', 8), ('nine', 9), ('ten', 10), ('twelve', 12)]:
             text = re.sub(r'\b' + word + r'\b', str(value), text)
         context = payload['context']
-        slot = next((s for s in ['breakfast', 'lunch', 'dinner'] if re.search(r'\b' + s + r'\b', text)), context.get('slot') or 'dinner')
+        # A calendar date is not a meal selection. Never silently choose dinner.
+        selected_slot = next((s for s in ['breakfast', 'lunch', 'dinner'] if re.search(r'\b' + s + r'\b', text)), context.get('slot'))
+        slot = selected_slot or ('dinner' if 'tonight' in text else None)
         last_user = payload['messages'][-1]['content'].lower()
         last_question = payload['messages'][-2]['content'].lower() if len(payload['messages']) > 1 else ''
         if 'balance was on hand before' in last_question:
@@ -67,16 +69,22 @@ class DemoModel:
                 if re.search(r'\bi\b|\bme\b', text):
                     names.insert(0, 'I')
                 meals.append({'date_text': 'friday', 'slot': slot, 'absent_names': names})
-            count = re.search(r'(\d+)\s*(?:extra |additional )?(guests|people|diners|total)', text)
+            count = re.search(r'(\d+)\s*(?:(?:extra|additional|more)\s+)?(guests|people|diners|total)\b', text)
             if count:
                 number, noun = count.groups()
-                kind = 'total' if noun == 'total' or re.search(r'\btotal\b', text) else 'additional' if noun == 'guests' or re.search(r'\bextra\b|\badditional\b', text) else 'ambiguous'
+                kind = 'total' if noun == 'total' or re.search(r'\btotal\b', text) else 'additional' if noun == 'guests' or re.search(r'\b(extra|additional|more)\b', text) else 'ambiguous'
                 change = {'date_text': date_text, 'slot': slot, 'count': int(number), 'count_kind': kind}
                 clock = re.search(r'(\d{1,2})(?::(\d{2}))?\s*(am|pm)', text)
                 if clock:
                     hour, minute, ampm = clock.groups(); hour = int(hour) % 12 + (12 if ampm == 'pm' else 0)
                     change['serving_time'] = f'{hour:02}:{minute or "00"}'
-                if 'vegetarian' in text:
+                nonveg = bool(re.search(r'\bnon[\s-]*(?:vegetarian|veg)\b', text))
+                veg_text = re.sub(r'\bnon[\s-]*(?:vegetarian|veg)\b', '', text)
+                mixed = nonveg and bool(re.search(r'\b(?:vegetarian|veg)\b', veg_text))
+                guest_only = bool(re.search(r'\b(?:guests? only|guest count only|only (?:update|change) (?:the )?guests?)\b', last_user))
+                whole_veg = (not re.search(r'\bnon[\s-]*(?:vegetarian|veg)\b', last_user)
+                             and bool(re.search(r'\b(?:vegetarian only|whole meal vegetarian|all vegetarian)\b', last_user)))
+                if whole_veg or (not nonveg and re.search(r'\bvegetarian\b', text)):
                     change.update(dietary_rule='Vegetarian', dietary_tags=['vegetarian'])
                 budget = re.search(r'(?:₹|rs\.?\s*|budget\s*)([\d,]+)', text)
                 if budget:
@@ -84,11 +92,13 @@ class DemoModel:
                 if kind == 'additional' and clock:
                     change['is_party'] = True
                 meals.append(change)
+                if mixed and not (guest_only or whole_veg) and slot:
+                    return schema(meals=meals, question='Separate vegetarian and non-vegetarian portions are not supported yet. Should the whole meal be vegetarian, or should I only update the guest count? Reply "vegetarian only" or "guests only".')
             if any(word in text for word in ['menu', 'suggest', 'dishes']):
                 servings = re.search(r'for\s+(\d+)', text)
                 menu_requests.append({'date_text': date_text, 'slot': slot,
                                       'desired_servings': int(servings.group(1)) if servings else None,
-                                      'dietary_tags': ['vegetarian'] if 'vegetarian' in text else []})
+                                      'dietary_tags': ['vegetarian'] if re.search(r'\bvegetarian\b', text) and not re.search(r'\bnon[\s-]*(?:vegetarian|veg)\b', text) else []})
         return schema(meals=meals, menu_requests=menu_requests, pantry=pantry)
 
 
