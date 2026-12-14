@@ -6,14 +6,14 @@ The demo uses labelled offline model responses; no paid key is needed.
 
 | Time | On screen | Narration |
 | --- | --- | --- |
-| 0–15 s | Try demo; show Home's three meals and three household tabs | “Kitchen Coordinator lets a household choose meals and gives its cook one clear preparation plan.” |
+| 0–15 s | Try demo; show Home's three meals and four household tabs | “Kitchen Coordinator lets a household choose meals and gives its cook one clear preparation plan.” |
 | 15–30 s | Open Saturday; Use Saturday example; Review request | “One message adds eight guests to four household members, asks for vegetarian dinner at seven, and suggests dishes.” |
 | 30–45 s | Review 12 diners, menu and dietary rule; Confirm displayed changes | “This is a proposal. The calendar and menu change together only when the household confirms.” |
 | 45–65 s | Switch Cook; Saturday; View cooking details | “The cook sees the same dinner for twelve. FastAPI scales dal to six hundred grams and rice to nine hundred.” |
 | 65–80 s | Groceries; show 250 g rice to buy | “Friday's demand, recorded stock and an on-time incoming order share one allocation. The list needs two hundred and fifty grams.” |
 | 80–100 s | Household; Open Saturday; dinner's People & dietary needs; guests 8 → 6; save | “When plans change, the dishes stay. Ten people now need seven hundred and fifty grams of rice.” |
 | 100–115 s | Cook; Groceries; show 100 g rice to buy | “Both roles use the same saved plan. Shopping drops to one hundred grams without double-counting any supply.” |
-| 115–120 s | Cooking plan; Open Saturday; Mark as prepared | “The cook marks the meal prepared. Retrying is safe, and both sides see the saved status.” |
+| 115–120 s | Cook Home; Open Saturday; Mark completed | “The cook marks the meal prepared. Retrying is safe, and both sides see the saved status.” |
 
 ## Recording
 

@@ -18,19 +18,27 @@ people, and when. Built with **React (JavaScript), FastAPI, PostgreSQL, and Lang
   meal events and the existing weekly planner. My Cook holds grocery approvals,
   purchase status and party estimates. Settings holds members, food rules,
   default serving times and external shopping responsibility.
-- **Cook — Cooking plan, Groceries.** See today's confirmed dishes, people,
-  serving times and preparation details. Household updates appear in the bell.
-  Mark a meal prepared without filling in inventory forms.
+- **Cook: Home, Upcoming, Groceries, Requests, Settings.** See confirmed dishes,
+  portions, serving times and dietary instructions. Check ingredients per meal,
+  start cooking and mark completed. Groceries shares shortages, priced approval
+  requests, external purchase records and receipts. Upcoming covers the next
+  seven days; Requests holds household updates. Settings shows the profile and
+  connected households. The assigned shopper (household or cook) confirms purchases
+  after approval; receipts remain a separate cook action.
 - **One assistant.** Messages become structured proposals. Clarify ambiguous
   details, adjust the draft, and confirm before anything changes. The household
   can also request, edit and confirm a seasonal Indian week from Calendar →
   Weekly meal plan. Offline demo ideas are explicitly labelled.
 
-Pantry management and manual inventory stay hidden. Existing external purchase
-and receipt forms are under the cook's Groceries → Purchases & deliveries;
-party reviews are under My Cook. No external checkout is performed. Existing
-permissions are unchanged. Cook leave/replacement requests and self-service
-assignment management are not implemented.
+Full pantry inventory stays hidden. Cook Groceries provides meal ingredient checks,
+shopping requests and receipts; party purchase corrections stay in its advanced
+section. My Cook handles household approvals and purchases assigned to the household.
+The API rechecks the assigned shopper when recording a purchase. No external checkout
+is performed. Cook leave/replacement requests and assignment management are not implemented.
+
+AI planning uses attending members, additional guests, applicable dietary/allergy
+checks, household preferences and occasion context. Cook capability profiles are
+not currently stored, so recommendations do not assume them.
 
 ## Try the demo
 

@@ -23,7 +23,8 @@ ended membership returns HTTP 404 without revealing household existence.
 | Read pantry, ingredient coverage and grocery shortages | Yes | Yes |
 | Record measured pantry stock or needs-check status | No | Yes |
 | Correct incoming order quantities/status/ETA | No | Yes |
-| Propose or record an external purchase | No | Yes |
+| Propose an external purchase | No | Yes |
+| Confirm an external purchase after approval | If assigned purchaser | If assigned purchaser |
 | Edit party shopping estimates/budget and submit for review | No | Yes |
 | Set a party budget through a confirmed household AI/calendar request | Yes | No |
 | Approve a party or purchase; change spending limits | Yes | No |
@@ -39,7 +40,9 @@ ended membership returns HTTP 404 without revealing household existence.
 Manual delivery confirmation has always allowed both roles; AI pantry-language
 handling has always been cook-only. This difference is preserved. Existing
 validation, completed-meal restrictions, spending limits, party reviews and
-idempotency still apply in addition to authorization. No AI request places an
+idempotency still apply in addition to authorization. Purchase recording checks
+the current grocery purchaser setting under the household transaction lock;
+changing that setting removes the former purchaser's recording permission. No AI request places an
 external order.
 
 The assignment-management row is genuinely undefined. Adding a household-facing
@@ -130,9 +133,10 @@ while the legacy `PUT /menu` endpoint remains cook-only. Weekly planning uses
 `menus.plan` for both roles. Draft ownership remains per user, and confirmation
 rechecks current access and the saved record revision.
 
-The household's three tabs are Home, Meal plan and Settings. The cook's two tabs
-are Cooking plan and Groceries. Pantry and purchase/approval UI routes are not
-registered in the main React app; their APIs retain the permissions above.
+The household's four tabs are Home, Calendar, My Cook and Settings. The cook's five tabs
+are Home, Upcoming, Groceries, Requests and Settings. Groceries exposes priced
+requests and receipts; the household reviews and confirms its assigned purchases
+in My Cook. Full pantry inventory is not a navigation screen.
 Hiding a screen does not confer or revoke API permission.
 
 `POST /meals/{date}/{slot}/prepared` is cook-only. It uses a stable action key
