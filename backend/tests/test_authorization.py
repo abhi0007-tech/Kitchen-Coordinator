@@ -113,6 +113,9 @@ def all_household_requests():
     message = {'client_key': str(uuid4()), 'message': 'Plan dinner', 'context': {'surface': 'calendar'}}
     confirmation = {'version': 'x'}
     return [
+        ('GET', '/settings', None),
+        ('PUT', '/settings', {'expected_version': 'a' * 64, 'meal_times': {'breakfast': '08:00', 'lunch': '13:00', 'dinner': '19:00'}, 'grocery_purchaser': 'cook'}),
+        ('POST', f'/meals/{DAY}/dinner/ideas', {}),
         ('GET', '/rules', None), ('POST', '/rules', rule), ('PUT', '/rules/1', rule), ('DELETE', '/rules/1', None),
         ('GET', f'/meals?start={DAY}&end={DAY}', None), ('GET', f'/meals/{DAY}/dinner', None),
         ('PUT', f'/meals/{DAY}/dinner', {}), ('GET', '/schedule', None), ('GET', '/recipes', None),

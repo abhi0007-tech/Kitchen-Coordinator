@@ -4,5 +4,5 @@ from datetime import time
 MEAL_TIMES = {'breakfast': time(8), 'lunch': time(13), 'dinner': time(19)}
 
 
-def serving_time(slot, saved=None):
-    return saved or MEAL_TIMES[slot]
+def serving_time(slot, saved=None, defaults=None):
+    return saved or (time.fromisoformat(defaults[slot]) if defaults and slot in defaults else MEAL_TIMES[slot])

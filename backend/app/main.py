@@ -19,6 +19,8 @@ from app.features.groceries.purchasing_routes import router as purchasing_router
 from app.ai.routes import router as assistant_router
 from app.ai.weekly_routes import router as weekly_router
 from app.demo.routes import router as demo_router
+from app.features.households.routes import router as household_router
+from app.ai.choices import router as ideas_router
 
 
 @asynccontextmanager
@@ -41,6 +43,8 @@ app.include_router(purchasing_router)
 app.include_router(assistant_router)
 app.include_router(weekly_router)
 app.include_router(demo_router)
+app.include_router(household_router)
+app.include_router(ideas_router)
 
 
 @app.middleware("http")

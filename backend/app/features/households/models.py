@@ -19,12 +19,15 @@ from app.db.session import Base
 
 class Household(Base):
     __tablename__ = "households"
-    __table_args__ = (CheckConstraint('per_order_limit >= 0 AND weekly_limit >= 0', name='ck_spending_limits'),)
+    __table_args__ = (CheckConstraint('per_order_limit >= 0 AND weekly_limit >= 0', name='ck_spending_limits'),
+                      CheckConstraint("grocery_purchaser IN ('cook', 'household')", name='ck_household_purchaser'))
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(120))
     timezone: Mapped[str] = mapped_column(String(64), default="Asia/Kolkata", server_default="Asia/Kolkata")
     per_order_limit: Mapped[Decimal] = mapped_column(Numeric(14, 2), default=0, server_default="0")
     weekly_limit: Mapped[Decimal] = mapped_column(Numeric(14, 2), default=0, server_default="0")
+    meal_times: Mapped[dict] = mapped_column(JSON, default=dict, server_default='{}')
+    grocery_purchaser: Mapped[str] = mapped_column(String(20), default='cook', server_default='cook')
 
 
 class User(Base):

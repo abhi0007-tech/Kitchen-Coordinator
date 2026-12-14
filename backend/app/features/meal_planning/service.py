@@ -82,7 +82,7 @@ def calendar_view(db, household_id, start, end, *, include_earlier=False, lock_r
                 "meal_date": day, "slot": slot, "usual_diners": usual,
                 "absent_diner_ids": absent, "guest_count": guests, "skipped": skipped,
                 "is_party": entry.is_party if entry else False,
-                "serving_time": serving_time(slot, entry.serving_time if entry else None),
+                "serving_time": serving_time(slot, entry.serving_time if entry else None, household.meal_times),
                 "requested_dishes": [recipes[id] for id in (entry.requested_recipe_ids if entry else []) if id in recipes],
                 "request_revision": entry.request_revision if entry else 0,
                 "dietary_rule": entry.dietary_rule if entry else "",

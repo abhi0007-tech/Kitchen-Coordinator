@@ -11,6 +11,9 @@ class DemoModel:
     mode = 'demo'
 
     def complete(self, schema, instructions, payload):
+        if schema.__name__ == 'DishIdeas':
+            return schema(choices=[{'recipe_id': r['id'], 'reason': 'Offline example matching this meal and its dietary checks.'}
+                                   for r in payload['planning']['meals'][0]['candidates'][:3]])
         if schema.__name__ == 'WeeklyOutput':
             return schema(menus=weekly_example(payload))
         if schema.__name__ == 'MenuOutput':
