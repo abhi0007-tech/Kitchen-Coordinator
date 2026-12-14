@@ -107,11 +107,10 @@ def test_grocery_notification_owner_approval_and_external_purchase(browser_app, 
     owner.get_by_role('button', name='Review groceries', exact=True).click()
     expect(owner.get_by_role('heading', name='My Cook', exact=True)).to_be_visible()
     owner.get_by_role('button', name='Approve purchase amount', exact=True).click()
-    expect(owner.get_by_text('Grocery purchase approved. Your cook can record it once placed.', exact=True)).to_be_visible()
+    expect(owner.get_by_text('Grocery purchase approved. The assigned purchaser can confirm once placed.', exact=True)).to_be_visible()
     approved = owner.context.request.get(base + '/purchases').json()[0]
     assert approved['approval_required'] == [] and approved['committed_at'] is None
     cook.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Groceries', exact=True).click()
-    cook.locator('details > summary').filter(has_text='Purchases & deliveries').click()
     cook.get_by_role('button', name='Record externally placed purchase', exact=True).click()
     expect(cook.get_by_text('External purchase recorded once. Incoming coverage updated.', exact=True)).to_be_visible()
     # Retrying the same recorded purchase cannot create another incoming line.

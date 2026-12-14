@@ -5,8 +5,8 @@ import { newKey } from '../../lib/id.js';
 import { rupees } from '../../lib/format.js';
 import { api } from '../../lib/api.js';
 
-export function ReceiveDelivery({ household, order, onSaved }) {
-  const [quantity, setQuantity] = useState(''), [remainder, setRemainder] = useState('expected');
+export function ReceiveDelivery({ household, order, onSaved, quick = false }) {
+  const [quantity, setQuantity] = useState(quick ? order.outstanding_quantity : ''), [remainder, setRemainder] = useState('expected');
   const [eta, setEta] = useState(''), [key, setKey] = useState(newKey), [error, setError] = useState(''), [busy, setBusy] = useState(false);
   const [balance, setBalance] = useState('');
   async function checkBalance(e) {
@@ -33,8 +33,8 @@ export function ReceiveDelivery({ household, order, onSaved }) {
     {household.role === 'cook' && Number(order.outstanding_quantity) > 0 && order.status !== 'cancelled' && <details><summary>Check current pantry balance before receiving</summary><form onSubmit={checkBalance}><fieldset disabled={busy}><label>Usable stock before this delivery ({order.unit})<input type="number" required min="0" step="any" value={balance} onChange={(e) => setBalance(e.target.value)} /></label><p className="hint">Use a fresh physical check, including zero if empty. This replaces the balance, so it also works for an ingredient removed from the meal plan.</p><button>Save on-hand check</button></fieldset></form></details>}
     {Number(order.outstanding_quantity) > 0 && order.status !== 'cancelled' && <form onSubmit={receive}><fieldset disabled={busy}>
       <label>Quantity received now ({order.unit})<input type="number" min="0" max={order.outstanding_quantity} step="any" required value={quantity} onChange={(e) => changed(setQuantity, e.target.value)} /></label>
-      <label>Rest of delivery<select value={remainder} onChange={(e) => changed(setRemainder, e.target.value)}><option value="expected">Still expected</option><option value="delayed">Delayed</option><option value="cancelled">Cancel remaining quantity</option></select></label>
-      <label>Updated ETA (optional, {household.timezone})<input type="datetime-local" value={eta} onChange={(e) => changed(setEta, e.target.value)} /></label>
+      {(!quick || Number(quantity) < Number(order.outstanding_quantity)) && <><label>Rest of delivery<select aria-label="Rest of delivery" value={remainder} onChange={(e) => changed(setRemainder, e.target.value)}><option value="expected">Still expected</option><option value="delayed">Delayed</option><option value="cancelled">Cancel remaining quantity</option></select></label>
+      <label>Updated ETA (optional, {household.timezone})<input type="datetime-local" value={eta} onChange={(e) => changed(setEta, e.target.value)} /></label></>}
       <p className="hint">Enter 0 to cancel only the remainder. A delayed line without an ETA has no confirmed delivery coverage. Confirm the existing pantry balance before receiving.</p>
       <button>Confirm delivery</button>{error && <p className="error" role="alert">{error}</p>}
     </fieldset></form>}{error && <p className="error" role="alert">{error}</p>}
@@ -45,16 +45,17 @@ export default function Purchases({ household, initialWindow }) {
   const today = householdDate(household.timezone);
   const [window, setWindow] = useState(initialWindow || { start: today, end: nextDate(today) });
   const [purchases, setPurchases] = useState([]), [orders, setOrders] = useState([]), [items, setItems] = useState([]), [parties, setParties] = useState([]);
+  const [purchaser, setPurchaser] = useState(null);
   const [limits, setLimits] = useState(null), [draftLimits, setDraftLimits] = useState(null);
   const [selected, setSelected] = useState({}), [mealId, setMealId] = useState(''), [key, setKey] = useState(newKey);
   const [refresh, setRefresh] = useState(0), [busy, setBusy] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('');
   const base = `/households/${household.id}`, cook = household.role === 'cook';
   useEffect(() => {
     let active = true;
-    Promise.all([api(base + '/purchases'), api(base + '/spending'), api(`${base}/groceries?start=${window.start}&end=${window.end}`), api(`${base}/meals?start=${window.start}&end=${window.end}`)])
-      .then(([rows, spending, groceries, meals]) => {
+    Promise.all([api(base + '/purchases'), api(base + '/spending'), api(`${base}/groceries?start=${window.start}&end=${window.end}`), api(`${base}/meals?start=${window.start}&end=${window.end}`), api(base + "/settings")])
+      .then(([rows, spending, groceries, meals, settings]) => {
         if (!active) return;
-        setPurchases(rows); setLimits(spending); setDraftLimits({ per_order_limit: spending.per_order_limit, weekly_limit: spending.weekly_limit });
+        setPurchaser(settings.grocery_purchaser); setPurchases(rows); setLimits(spending); setDraftLimits({ per_order_limit: spending.per_order_limit, weekly_limit: spending.weekly_limit });
         setOrders(groceries.orders); setItems(groceries.items.filter((item) => Number(item.remaining_to_buy) > 0)); setParties(meals.filter((meal) => meal.is_party && !meal.completed_at && !meal.skipped));
       }).catch((e) => { if (active) setError(e.message); });
     return () => { active = false; };
@@ -96,7 +97,7 @@ export default function Purchases({ household, initialWindow }) {
       <ul>{purchase.payload.lines.map((line, i) => <li key={i}>{line.ingredient}: {line.quantity} {line.unit} · actual cost {rupees(line.actual_cost)}</li>)}</ul>
       {purchase.approval_required.length > 0 && <p className="review-message">Owner approval required: {purchase.approval_required.join('; ')}</p>}
       {purchase.blocking_reasons.length > 0 && <p className="review-message">{purchase.blocking_reasons.join('; ')}. Revise the party and create a new proposal.</p>}
-      {!purchase.committed_at && <div className="button-row">{!cook && <button disabled={busy || purchase.blocking_reasons.length > 0} onClick={() => action(`/purchases/${purchase.id}/approve`, { version: purchase.version }, 'Purchase spending approved.')}>Approve this purchase amount</button>}{cook && <button className="primary" disabled={busy || purchase.blocking_reasons.length > 0 || purchase.approval_required.length > 0} onClick={() => action(`/purchases/${purchase.id}/record`, {}, 'External purchase recorded once. Incoming coverage updated.')}>Record externally placed purchase</button>}</div>}
+      {!purchase.committed_at && <div className="button-row">{!cook && <button disabled={busy || purchase.blocking_reasons.length > 0} onClick={() => action(`/purchases/${purchase.id}/approve`, { version: purchase.version }, 'Purchase spending approved.')}>Approve this purchase amount</button>}{household.role === purchaser && <button className="primary" disabled={busy || purchase.blocking_reasons.length > 0 || purchase.approval_required.length > 0} onClick={() => action(`/purchases/${purchase.id}/record`, {}, 'External purchase recorded once. Incoming coverage updated.')}>Record externally placed purchase</button>}</div>}
     </article>)}
     <h3>Receive order lines</h3>{orders.map((order) => <article className="panel" key={order.id}><h4>{order.ingredient_key} · {order.purchase_id ? `Purchase #${order.purchase_id}` : 'Existing Phase 4 order'}</h4><p>ETA: {order.expected_arrival ? estimateTime(order.expected_arrival, household.timezone) : 'Unknown'} · Cost {order.actual_cost === null ? 'Not recorded (legacy order)' : rupees(order.actual_cost)}</p><ReceiveDelivery key={`${order.id}-${order.received_quantity}-${order.cancelled_quantity}-${order.pantry_version}`} household={household} order={order} onSaved={saved} /></article>)}
   </section>;

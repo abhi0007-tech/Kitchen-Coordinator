@@ -1,0 +1,35 @@
+.cook-meals { display:grid; gap:18px; }
+.cook-meal { min-width:0; }
+.cook-meal h3 { font-size:1.55rem; margin:12px 0; }
+.cook-meal .section-heading { flex-wrap:wrap; }
+.cook-actions,.check-buttons { display:flex; flex-wrap:wrap; gap:10px; }
+.cook-actions button,.check-buttons button,.cook-groceries button,.cook-settings button,.cook-upcoming button { min-height:48px; }
+.cook-actions>* { flex:1 1 145px; }
+.cook-actions form { margin:0; }
+.cook-actions form button { width:100%; }
+.readiness { border-left:3px solid #527D60; background:#eff3eb; padding:10px 14px; font-size:.9rem; }
+.cooking-detail { margin-top:18px; border-top:1px solid #e1e6dd; padding-top:16px; }
+.cooking-detail summary { min-height:44px; cursor:pointer; font-weight:600; }
+.cook-ingredient { border:1px solid #e1e6dd; border-radius:12px; padding:16px; margin:12px 0; background:#fffefa; }
+.cook-ingredient h4 { margin:0; font-size:1rem; }
+.cook-ingredient fieldset { padding:0; border:0; min-width:0; }
+.check-buttons button { flex:1 1 90px; padding:10px; }
+.cook-checklist .hint { line-height:1.5; }
+.upcoming-day { margin-top:28px; }
+.upcoming-meal { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.upcoming-meal h3 { margin:8px 0; }
+.upcoming-meal button { flex-shrink:0; }
+.household-choice { display:block; width:100%; margin:10px 0; text-align:left; }
+.household-choice[aria-pressed=true] { background:#edf3e9; border-color:#527D60; }
+.grocery-request fieldset { min-width:0; border:0; padding:0; }
+.grocery-request legend { font-weight:600; font-size:1.2rem; }
+.request-ingredient { padding:12px 0; border-bottom:1px solid #e1e6dd; }
+.request-ingredient input[type=checkbox] { width:22px; height:22px; flex-shrink:0; }
+.cook-groceries .purchase-status,.incoming-orders { margin-top:28px; }
+.cook-groceries .panel { overflow-wrap:anywhere; }
+.cook-groceries .checkbox { display:flex; align-items:center; gap:10px; }
+.purchaser-note { background:#edf3e9; border-radius:10px; padding:14px; }
+@media(min-width:1200px) { .cook-meals { grid-template-columns:repeat(3,minmax(0,1fr)); align-items:start; } .cook-meal.is-open { grid-column:1/-1; } }
+@media(max-width:760px) { .workspace-grid .kitchen-navigation .tabs { grid-template-columns:repeat(var(--nav-count),minmax(0,1fr)); } .kitchen-navigation .tabs button { padding:10px 3px; min-width:0; font-size:.7rem; } .upcoming-meal { align-items:stretch; flex-direction:column; } .cook-actions button { width:100%; } .cook-meal { padding:18px; } .cook-groceries .form-grid { grid-template-columns:1fr; } }
+
+.cook-home button { min-height:48px; }

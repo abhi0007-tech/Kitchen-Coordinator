@@ -64,8 +64,8 @@ def test_role_navigation_hides_inventory_and_keeps_settings(browser_app, pages):
     expect(owner.get_by_role('heading', name='Food preferences', exact=True)).to_be_visible()
     sign_in(cook, browser_app, 'cook')
     nav = cook.get_by_role('navigation', name='Kitchen screens')
-    expect(nav.get_by_role('button')).to_have_count(2)
-    expect(nav).to_contain_text('Cooking plan')
+    expect(nav.get_by_role('button')).to_have_count(5)
+    expect(nav).to_contain_text('Upcoming')
     expect(nav).to_contain_text('Groceries')
     expect(cook.get_by_label('View date', exact=True)).to_have_value('2026-12-03')
     for page in pages:
@@ -105,8 +105,8 @@ def test_two_roles_confirmation_retry_headcount_and_preparation(browser_app, pag
     cook.evaluate("window.dispatchEvent(new Event('focus'))")
     expect(dinner(cook)).to_contain_text('10 people')
     expect(dinner(cook).locator('.saved-menu')).to_contain_text('750 g')
-    dinner(cook).get_by_role('button', name='Mark as prepared', exact=True).click()
-    expect(dinner(cook).get_by_text('Prepared', exact=True)).to_be_visible()
+    dinner(cook).get_by_role('button', name='Mark completed', exact=True).click()
+    expect(dinner(cook).get_by_text('Completed', exact=True)).to_be_visible()
     owner.reload(); show_day(owner, SATURDAY)
     expect(dinner(owner).get_by_text('Prepared', exact=True)).to_be_visible()
 

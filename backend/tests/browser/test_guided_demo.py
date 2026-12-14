@@ -107,10 +107,10 @@ def test_guided_demo_confirms_scales_revises_and_preserves_isolation(browser_app
     enter(independent, browser_app)
     assert independent.context.request.get(meal_url).status == 404
     assert independent.context.request.put(meal_url, data={'guest_count': 99}).status == 404
-    page.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Cooking plan', exact=True).click()
+    page.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Home', exact=True).click()
     page.get_by_role('button', name='Open Saturday', exact=True).click()
-    dinner(page).get_by_role('button', name='Mark as prepared', exact=True).click()
-    expect(dinner(page).get_by_text('Prepared', exact=True)).to_be_visible()
+    dinner(page).get_by_role('button', name='Mark completed', exact=True).click()
+    expect(dinner(page).get_by_text('Completed', exact=True)).to_be_visible()
     pace(page, 8)
 
 

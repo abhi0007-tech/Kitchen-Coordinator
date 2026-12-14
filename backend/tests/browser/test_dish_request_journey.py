@@ -30,6 +30,7 @@ def test_notification_outage_does_not_expose_inventory_or_block_cooking_plan(bro
     cook.route('**/dish-requests', lambda r: r.fulfill(status=503, content_type='application/json', body='{"detail":"Synthetic outage."}'))
     cook.get_by_role('button', name=re.compile('^Cook notifications')).click()
     expect(cook.get_by_role('button', name='Retry requests', exact=True)).to_be_visible()
+    cook.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Home', exact=True).click()
     expect(cook.get_by_role('region', name='Daily meals')).to_be_visible()
     cook.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Groceries', exact=True).click()
     expect(cook.get_by_role('heading', name='Grocery requirements', exact=True)).to_be_visible()

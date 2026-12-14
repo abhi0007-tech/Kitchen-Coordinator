@@ -37,7 +37,12 @@ export default function MyCook({ household }) {
   const [busy, setBusy] = useState(false), [actionError, setActionError] = useState(''), [notice, setNotice] = useState('');
   async function approve(purchase) {
     setBusy(true); setActionError('');
-    try { await api(`/households/${household.id}/purchases/${purchase.id}/approve`, { method: 'POST', body: { version: purchase.version } }); setNotice('Grocery purchase approved. Your cook can record it once placed.'); retry(); }
+    try { await api(`/households/${household.id}/purchases/${purchase.id}/approve`, { method: 'POST', body: { version: purchase.version } }); setNotice('Grocery purchase approved. The assigned purchaser can confirm once placed.'); retry(); }
+    catch (e) { setActionError(e.message); } finally { setBusy(false); }
+  }
+  async function record(purchase) {
+    setBusy(true); setActionError('');
+    try { await api(`/households/${household.id}/purchases/${purchase.id}/record`, { method: 'POST', body: {} }); setNotice('External purchase recorded. Your cook can confirm receipt.'); retry(); }
     catch (e) { setActionError(e.message); } finally { setBusy(false); }
   }
   return <section className="my-cook"><header className="page-heading"><div><p className="eyebrow">The people behind your meals</p><h1>My Cook</h1><p className="muted">Stay connected. Review groceries and track purchases.</p></div></header>
@@ -47,7 +52,7 @@ export default function MyCook({ household }) {
       <section className="panel"><h2>Grocery approvals</h2><p className="muted">Usual shopper: {data.settings.grocery_purchaser === 'cook' ? 'Cook' : 'Household'}. Purchases are placed externally; nothing here checks out an order.</p>
         {!pending.length && <p className="empty-state">You’re all caught up. No grocery approvals waiting.</p>}
         {pending.map((p) => <article className="approval-card" key={p.id}><div className="section-heading"><h3>Purchase #{p.id}</h3><strong>{rupees(p.amount)}</strong></div><ul>{p.payload.lines.map((line, i) => <li key={i}>{line.ingredient} · {line.quantity} {line.unit} · {rupees(line.actual_cost)}</li>)}</ul><p className="hint">{p.approval_required.join('; ')}</p>{p.blocking_reasons.length > 0 && <p className="error">{p.blocking_reasons.join('; ')}</p>}<button className="primary" disabled={busy || p.blocking_reasons.length > 0} onClick={() => approve(p)}>Approve purchase amount</button></article>)}
-      </section>{data.parties.length > 0 && <details className="panel"><summary>Party grocery estimates & approvals</summary>{data.parties.map((meal) => <PartyReview key={`${meal.meal_date}-${meal.slot}-${meal.version}`} household={household} meal={meal} />)}</details>}<section className="panel"><h2>Purchase status</h2>{!data.purchases.length ? <p>No purchase history yet.</p> : data.purchases.map((p) => <div className="purchase-row" key={p.id}><div><strong>Purchase #{p.id}</strong><small>{p.payload.lines.map((l) => l.ingredient).join(', ')}</small></div><span>{p.status.replaceAll('_', ' ')}</span><strong>{p.actual_cost === null ? 'Cost not recorded' : rupees(p.actual_cost)}</strong></div>)}</section>
+      </section>{data.parties.length > 0 && <details className="panel"><summary>Party grocery estimates & approvals</summary>{data.parties.map((meal) => <PartyReview key={`${meal.meal_date}-${meal.slot}-${meal.version}`} household={household} meal={meal} />)}</details>}<section className="panel"><h2>Purchase status</h2>{!data.purchases.length ? <p>No purchase history yet.</p> : data.purchases.map((p) => <div className="purchase-row" key={p.id}><div><strong>Purchase #{p.id}</strong><small>{p.payload.lines.map((l) => l.ingredient).join(', ')}</small></div><span>{p.status.replaceAll('_', ' ')}</span><strong>{p.actual_cost === null ? 'Cost not recorded' : rupees(p.actual_cost)}</strong>{!p.committed_at && data.settings.grocery_purchaser === 'household' && <button className="primary" disabled={busy || p.approval_required.length > 0 || p.blocking_reasons.length > 0} onClick={() => record(p)}>Confirm externally placed purchase</button>}</div>)}</section>
       <details className="panel"><summary>Incoming groceries</summary>{!data.orders.length ? <p>No incoming orders.</p> : data.orders.map((o) => <p key={o.id}><strong>{o.ingredient_key}</strong> · {o.outstanding_quantity} {o.unit} outstanding · {o.status} · {o.expected_arrival ? estimateTime(o.expected_arrival, household.timezone) : 'Arrival time unknown'}</p>)}</details></>}
   </section>;
 }

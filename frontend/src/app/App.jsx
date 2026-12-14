@@ -12,12 +12,17 @@ import HouseholdHome from '../features/meal-planning/HouseholdHome.jsx';
 import HouseholdCalendar from '../features/meal-planning/HouseholdCalendar.jsx';
 import HouseholdSettings from '../features/households/HouseholdSettings.jsx';
 import MyCook from '../features/households/MyCook.jsx';
-import GroceryRequirements from '../features/groceries/GroceryRequirements.jsx';
+import CookHome from '../features/cook-schedule/CookHome.jsx';
+import Upcoming from '../features/cook-schedule/Upcoming.jsx';
+import CookSettings from '../features/cook-schedule/CookSettings.jsx';
+import DishRequests from '../features/cook-schedule/DishRequests.jsx';
+import CookGroceries from '../features/groceries/CookGroceries.jsx';
 import Purchases from '../features/groceries/Purchases.jsx';
 import DemoBanner from '../demo/DemoBanner.jsx';
 import useDishRequests from '../features/cook-schedule/useDishRequests.js';
 import './workspace.css';
 import './submission.css';
+import './cook.css';
 
 export default function App() {
   const [user, setUser] = useState(null), [loading, setLoading] = useState(true);
@@ -96,17 +101,20 @@ export default function App() {
   const household = user?.households.find((item) => item.id === householdId);
   const inbox = useDishRequests(household);
   const cook = household?.role === 'cook';
-  const current = (cook ? ['today', 'groceries'] : ['today', 'weekly', 'my-cook', 'settings']).includes(screen) ? screen : 'today';
+  const current = (cook ? ['today', 'upcoming', 'groceries', 'requests', 'settings'] : ['today', 'weekly', 'my-cook', 'settings']).includes(screen) ? screen : 'today';
   function navigate(next) { setSelectedSlot(null); setScreen(next); }
   function showUpdates() {
-    setScreen('today'); inbox.refresh();
-    setTimeout(() => { const node = document.getElementById('cook-requests'); if (node) { node.open = true; node.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 100);
+    setScreen('requests'); inbox.refresh();
   }
   function renderScreen() {
-    if (current === 'groceries' && cook) return <><GroceryRequirements household={household} initialWindow={groceryWindow} onWindowChange={setGroceryWindow} /><details className="panel" onToggle={(e) => setPurchaseToolsOpen(e.currentTarget.open)}><summary>Purchases & deliveries</summary>{purchaseToolsOpen && <Purchases household={household} initialWindow={groceryWindow} />}</details></>;
+    if (current === 'groceries' && cook) return <><CookGroceries household={household} initialWindow={groceryWindow} onWindowChange={setGroceryWindow} /><details className="panel" onToggle={(e) => setPurchaseToolsOpen(e.currentTarget.open)}><summary>Party purchases & advanced delivery corrections</summary>{purchaseToolsOpen && <Purchases household={household} initialWindow={groceryWindow} />}</details></>;
+    if (current === 'upcoming' && cook) return <Upcoming household={household} openMeal={openMeal} />;
+    if (current === 'requests' && cook) return <section><h1>Requests</h1><DishRequests household={household} inbox={inbox} openMeal={openMeal} readOnly /></section>;
+    if (current === 'settings' && cook) return <CookSettings user={user} household={household} onSelectHousehold={chooseHousehold} />;
     if (current === 'settings' && !cook) return <HouseholdSettings household={household} />;
     if (current === 'my-cook' && !cook) return <MyCook household={household} />;
     if (current === 'weekly' && !cook) return <HouseholdCalendar household={household} initialDate={weekDay || planDate} onDateChange={setWeekDay} openMeal={openMeal} />;
+    if (cook) return <CookHome household={household} date={planDate} onDateChange={(date) => { setPlanDate(date); setSelectedSlot(null); }} selectedSlot={selectedSlot} onSelectSlot={setSelectedSlot} openGroceries={openGroceries} window={groceryWindow} />;
     return <HouseholdHome household={household} user={user} date={planDate} onDateChange={(date) => { setPlanDate(date); setSelectedSlot(null); }} selectedSlot={selectedSlot} onSelectSlot={setSelectedSlot} openWeek={openWeek} openGroceries={openGroceries} openCook={() => setScreen('my-cook')} inbox={inbox} />;
   }
   return <div className={`app-shell${user ? ' kitchen-app' : ''}`}>
