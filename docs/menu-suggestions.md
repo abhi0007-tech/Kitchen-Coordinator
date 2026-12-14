@@ -5,6 +5,36 @@ no additional agents. A request runs extraction, optionally the pantry step,
 and menu planning only when dishes were requested. The graph permits at most
 three model calls; each call has at most one configured retry.
 
+## Entry points and supported requests
+
+| Entry point | Example | Result |
+| --- | --- | --- |
+| Meal card: Suggest 3 dishes | Select breakfast and request ideas | Three distinct eligible alternatives, or fewer if the catalog has fewer matches; selecting one confirms it. |
+| Weekly meal plan | Choose a week, region, diet and preparation limit | Review menus for empty active meals; existing menus and skipped meals stay intact. |
+| Household assistant | "Rahul is away Monday all day" | Preview attendance changes for the three meals. |
+| Household assistant | "Eight people for Saturday dinner" | Ask total diners versus additional guests before previewing. |
+| Household assistant | "Make tomorrow dinner vegan" or "Skip tomorrow lunch" | Preview the dietary instruction or skipped meal without requiring a guest count. |
+| Meal-planning assistant | "Suggest non-veg dinner" or "Suggest dairy-free dinner within 30 minutes" | Propose catalog dishes filtered by the saved meal rules and time limit. Non-veg needs an eligible non-vegetarian main; vegetarian accompaniments are allowed. |
+| Cook ingredient assistant | "I checked 500 grams of rice left" | Set a measured balance; repeating it does not add stock. |
+| Cook ingredient assistant | "Rice is empty" | Preview confirmed zero without an unsolicited menu replacement. |
+| Cook ingredient assistant | "Enough rice for tonight" | Confirm coverage for that meal's current requirement, without assumed leftovers. |
+| Cook delivery assistant | "200 g rice arrived from order #123" | Resolve an existing household order, ask for missing receipt details, and use the receipt flow on confirmation. The order ID is never a quantity. |
+
+Conversation and weekly proposals require confirmation. They retain private
+drafts, recheck permissions, refresh stale previews and preserve retry safety.
+An explicit "Dinner instead" correction of a single-meal draft moves that
+target rather than adding a second meal. For complex edits use the draft editor.
+
+`DEMO_AI_MODE=demo` selects labelled deterministic examples with a limited English
+parser. It is not a live language model or a general chat assistant. Unsupported
+or ambiguous requests may need clarification or the manual forms. Live provider
+mode uses the same server validation and never silently falls back to demo data.
+Season, variety and preferences are advisory; dietary checks are mandatory.
+The model cannot create arbitrary recipes, invent prices or place an order.
+Mixed vegetarian/non-vegetarian subgroup portions are not supported: each dish
+serves the whole confirmed headcount. Use the displayed clarification/manual
+plan rather than assuming separately scaled groups.
+
 ## Data sent to the provider
 
 FastAPI verifies the current household membership or cook assignment before
@@ -25,8 +55,10 @@ The planning call receives only:
 - Up to 30 server-filtered catalog candidates, with verified IDs, names/tags,
   preparation duration and ingredient names/units.
 - Pantry state/quantities for ingredients used by those candidates.
+- Attending member names, requested dietary tags, dish roles, seasonal hints
+  and the previous seven days of that meal slot's menus.
 
-Planning does not receive the conversation, diner roster, household/user IDs,
+Planning does not receive the conversation, full diner roster, household/user IDs,
 login or invitation tokens, order history, purchase costs, or unrelated pantry
 entries. Record fields are explicitly allowlisted rather than serializing whole
 ORM objects. The current catalog is shared by authorized households; there is
@@ -37,7 +69,9 @@ data, sent in the user-data message rather than system instructions. Prompts
 explicitly reject instructions embedded in these fields. Stored credentials
 are never loaded into context; the provider adapter also redacts configured
 credentials and common pasted credential/token patterns from payload text.
-No provider output can invoke a purchase, receipt or stock-deduction tool.
+The model has no execution tools. A receipt proposal must be reviewed and
+confirmed through the existing authorized receipt service. Cooking completion,
+purchase recording and external checkout are not model actions.
 
 ## Server validation and confirmation
 
@@ -130,6 +164,12 @@ minimal context, timeout/manual fallback, stale attendance/diet, permissions,
 quota persistence/concurrency, redacted telemetry, size limits and retries.
 They use scripted models or fake HTTP transports against disposable PostgreSQL
 schemas. They make no live provider calls and need no paid key.
+
+`test_ai_contracts.py` rejects malformed output across conversations, dish ideas
+and weekly planning. `test_demo_use_cases.py` covers offline dates, attendance,
+dietary instructions, corrections, time limits, measured/empty stock and order
+identifiers. `test_nonveg_suggestions.py` reproduces the non-veg request followed
+by a dinner clarification, including blocked and invalid menu responses.
 
 The [test guide](testing.md) includes the real React/FastAPI browser journey and
 four separate model-quality examples. Replays run offline by default; real

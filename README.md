@@ -108,6 +108,8 @@ season and variety are advisory. Seasonal hints are approximate, not live market
 data. Startup inserts missing catalog recipes without rewriting existing ones.
 Demo mode stays labelled as offline examples; set `DEMO_AI_MODE=provider` with
 server-side provider settings to use the live model in demo sessions.
+See the [assistant use-case guide](docs/menu-suggestions.md#entry-points-and-supported-requests)
+for examples, confirmation behavior, offline limitations and verification.
 
 FastAPI verifies active membership, dietary rules and record revisions. It owns
 headcounts, scaling, one-cook preparation schedules, stock/order allocation and
