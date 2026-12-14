@@ -101,7 +101,8 @@ def generate(db, row, user, messages, model, *, now=None):
                 reserve_calls(db, row.household_id, user.id, now or datetime.now(timezone.utc),
                               settings.llm_max_retries + 1 if model.mode == 'provider' else 1)
                 require_household(row.household_id, user, db, action='assistant.use')
-                return model.complete(schema, instructions, payload)
+                result = model.complete(schema, instructions, payload)
+                return schema.model_validate(result.model_dump(mode='json') if hasattr(result, 'model_dump') else result)
 
         result = run_workflow(AuthorizedModel(), context, messages, row.intent, planning)
         require_household(row.household_id, user, db, action='assistant.use')

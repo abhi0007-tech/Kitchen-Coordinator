@@ -59,8 +59,9 @@ def ideas(household_id: int, meal_date: date, slot: Slot, user: User = Depends(c
     settings = get_settings()
     reserve_calls(db, household_id, user.id, now, settings.llm_max_retries + 1 if model.mode == 'provider' else 1)
     try:
-        output = DishIdeas.model_validate(model.complete(DishIdeas, IDEAS_PROMPT, {
-            'planning': planning, 'guide': seasonal_guide(meal_date, 'North India')}).model_dump())
+        result = model.complete(DishIdeas, IDEAS_PROMPT, {
+            'planning': planning, 'guide': seasonal_guide(meal_date, 'North India')})
+        output = DishIdeas.model_validate(result.model_dump(mode='json') if hasattr(result, 'model_dump') else result)
         catalog = {r['id']: resolver.catalog[r['id']] for r in planning['meals'][0]['candidates']}
         ids = [c.recipe_id for c in output.choices]
         if len(ids) != len(set(ids)) or not set(ids).issubset(catalog):
