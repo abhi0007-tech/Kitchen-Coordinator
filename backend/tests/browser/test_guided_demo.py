@@ -25,7 +25,8 @@ def test_weekly_demo_drafts_can_be_discarded_without_creating_demand(browser_app
     home = enter(page, browser_app)
     base = f'{browser_app["url"]}/api/households/{home["id"]}'
     meal = f'{base}/meals/{home["demo"]["saturday"]}/dinner'
-    page.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Meal plan', exact=True).click()
+    page.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Calendar', exact=True).click()
+    page.get_by_role('button', name='Weekly meal plan', exact=True).click()
     expect(page.locator('.sample-meal')).to_have_count(0)
     page.get_by_role('button', name='Suggest sample week', exact=True).click()
     expect(page.get_by_role('button', name='Confirm weekly menu', exact=True)).to_be_visible()

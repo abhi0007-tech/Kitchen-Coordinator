@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
-import { weekStart } from '../lib/weeks.js';
 import { initialGroceryWindow } from '../demo/navigation.js';
 import { initialHouseholdId, readHouseholdSelection, rememberHousehold } from '../lib/households.js';
 import { watchMemberships } from '../lib/membershipWatcher.js';
@@ -10,23 +9,28 @@ import ConnectionStatus from '../components/ConnectionStatus.jsx';
 import KitchenIcon from '../components/KitchenIcon.jsx';
 import KitchenNavigation from './KitchenNavigation.jsx';
 import HouseholdHome from '../features/meal-planning/HouseholdHome.jsx';
-import WeeklyMealPlan from '../features/meal-planning/WeeklyMealPlan.jsx';
-import FoodPreferences from '../features/meal-planning/FoodPreferences.jsx';
+import HouseholdCalendar from '../features/meal-planning/HouseholdCalendar.jsx';
+import HouseholdSettings from '../features/households/HouseholdSettings.jsx';
+import MyCook from '../features/households/MyCook.jsx';
 import GroceryRequirements from '../features/groceries/GroceryRequirements.jsx';
+import Purchases from '../features/groceries/Purchases.jsx';
 import DemoBanner from '../demo/DemoBanner.jsx';
 import useDishRequests from '../features/cook-schedule/useDishRequests.js';
 import './workspace.css';
+import './submission.css';
 
 export default function App() {
   const [user, setUser] = useState(null), [loading, setLoading] = useState(true);
   const [householdId, setHouseholdId] = useState(null), [screen, setScreen] = useState('today');
   const [planDate, setPlanDate] = useState(null), [selectedSlot, setSelectedSlot] = useState(null);
-  const [weekDate, setWeekDate] = useState(null), [weekDay, setWeekDay] = useState(null);
+  const [weekDay, setWeekDay] = useState(null);
   const [groceryWindow, setGroceryWindow] = useState(null), [error, setError] = useState('');
+  const [purchaseToolsOpen, setPurchaseToolsOpen] = useState(false);
   const activeHousehold = useRef(null);
   function resetNavigation(home) {
-    setScreen('today'); setPlanDate(null); setSelectedSlot(null); setWeekDate(null); setWeekDay(null);
+    setScreen('today'); setPlanDate(null); setSelectedSlot(null); setWeekDay(null);
     setGroceryWindow(initialGroceryWindow(home));
+    setPurchaseToolsOpen(false);
   }
   function selectHousehold(home, userId) {
     activeHousehold.current = home ? { id: home.id, role: home.role } : null;
@@ -47,7 +51,7 @@ export default function App() {
     selectHousehold(user.households.find((home) => home.id === id), user.id); setError('');
   }
   function openMeal(date, slot) { setPlanDate(date); setSelectedSlot(slot); setScreen('today'); }
-  function openWeek(date) { if (date) { setWeekDate(weekStart(date)); setWeekDay(date); } setScreen('weekly'); }
+  function openWeek(date) { if (date) setWeekDay(date); setScreen('weekly'); }
   function openGroceries(window) { if (window) setGroceryWindow(window); setScreen('groceries'); }
   useEffect(() => {
     let active = true;
@@ -92,17 +96,18 @@ export default function App() {
   const household = user?.households.find((item) => item.id === householdId);
   const inbox = useDishRequests(household);
   const cook = household?.role === 'cook';
-  const current = (cook ? ['today', 'groceries'] : ['today', 'weekly', 'settings']).includes(screen) ? screen : 'today';
+  const current = (cook ? ['today', 'groceries'] : ['today', 'weekly', 'my-cook', 'settings']).includes(screen) ? screen : 'today';
   function navigate(next) { setSelectedSlot(null); setScreen(next); }
   function showUpdates() {
     setScreen('today'); inbox.refresh();
     setTimeout(() => { const node = document.getElementById('cook-requests'); if (node) { node.open = true; node.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 100);
   }
   function renderScreen() {
-    if (current === 'groceries' && cook) return <GroceryRequirements household={household} initialWindow={groceryWindow} onWindowChange={setGroceryWindow} />;
-    if (current === 'settings' && !cook) return <section aria-label="Household settings"><h1>Settings</h1><p className="muted">Set dietary days and food quality preferences once. They guide every meal.</p><FoodPreferences household={household} /></section>;
-    if (current === 'weekly' && !cook) return <WeeklyMealPlan household={household} initialWeek={weekDate} initialDay={weekDay} onWeekChange={setWeekDate} onDayChange={setWeekDay} openMeal={openMeal} />;
-    return <HouseholdHome household={household} user={user} date={planDate} onDateChange={(date) => { setPlanDate(date); setSelectedSlot(null); }} selectedSlot={selectedSlot} onSelectSlot={setSelectedSlot} openWeek={openWeek} openGroceries={openGroceries} inbox={inbox} />;
+    if (current === 'groceries' && cook) return <><GroceryRequirements household={household} initialWindow={groceryWindow} onWindowChange={setGroceryWindow} /><details className="panel" onToggle={(e) => setPurchaseToolsOpen(e.currentTarget.open)}><summary>Purchases & deliveries</summary>{purchaseToolsOpen && <Purchases household={household} initialWindow={groceryWindow} />}</details></>;
+    if (current === 'settings' && !cook) return <HouseholdSettings household={household} />;
+    if (current === 'my-cook' && !cook) return <MyCook household={household} />;
+    if (current === 'weekly' && !cook) return <HouseholdCalendar household={household} initialDate={weekDay || planDate} onDateChange={setWeekDay} openMeal={openMeal} />;
+    return <HouseholdHome household={household} user={user} date={planDate} onDateChange={(date) => { setPlanDate(date); setSelectedSlot(null); }} selectedSlot={selectedSlot} onSelectSlot={setSelectedSlot} openWeek={openWeek} openGroceries={openGroceries} openCook={() => setScreen('my-cook')} inbox={inbox} />;
   }
   return <div className={`app-shell${user ? ' kitchen-app' : ''}`}>
     <a className="skip-link" href="#main-content">Skip to content</a>

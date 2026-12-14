@@ -38,6 +38,7 @@ test('saved kitchen events refresh only the affected household, without includin
     }
     events.length = 0;
     await api('/households/7/groceries');
+    await api('/households/7/meals/2030-01-05/dinner/ideas', { method: 'POST', body: {} });
     await api('/households/7/assistant/drafts', { method: 'POST', body: {} });
     await api('/households/7/assistant/drafts/1/discard', { method: 'POST', body: {} });
     await api('/households/7/weekly-plan/drafts', { method: 'POST', body: {} });

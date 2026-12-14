@@ -11,7 +11,8 @@ def test_weekly_edit_confirmation_shared_refresh_and_attendance(browser_app, pag
     app.dependency_overrides[get_ai_model] = lambda: DemoModel()
     owner, cook = pages
     sign_in(owner, browser_app, 'owner')
-    owner.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Meal plan', exact=True).click()
+    owner.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Calendar', exact=True).click()
+    owner.get_by_role('button', name='Weekly meal plan', exact=True).click()
     owner.get_by_label('Week of', exact=True).fill('2026-11-30')
     owner.get_by_role('button', name='Suggest sample week', exact=True).click()
     expect(owner.get_by_role('button', name='Confirm weekly menu', exact=True)).to_be_visible()
@@ -31,6 +32,7 @@ def test_weekly_edit_confirmation_shared_refresh_and_attendance(browser_app, pag
         owner.set_viewport_size({'width': width, 'height': 900})
         assert owner.evaluate('document.documentElement.scrollWidth <= innerWidth')
     owner.reload()
-    owner.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Meal plan', exact=True).click()
+    owner.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Calendar', exact=True).click()
+    owner.get_by_role('button', name='Weekly meal plan', exact=True).click()
     owner.get_by_label('Week of', exact=True).fill('2026-11-30')
     expect(owner.get_by_text('21 of 21 menus saved', exact=True)).to_be_visible()

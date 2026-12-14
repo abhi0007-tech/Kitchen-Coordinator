@@ -37,7 +37,7 @@ def test_menus_pending_eating_out_and_party_for_both_roles(browser_app, pages, s
         expect(dinner(page)).to_contain_text('7:00 PM')
         lunch = page.get_by_role('article', name='Lunch plan', exact=True)
         if scenario == 'pending':
-            expect(lunch).to_contain_text('What sounds good?')
+            expect(lunch).to_contain_text('Menu pending')
             expect(lunch).to_contain_text('1:00 PM')
             expect(lunch).to_contain_text('4 people')
             expect(lunch).to_contain_text('Waiting for the household' if page == cook else 'Pick your dishes')
@@ -70,6 +70,7 @@ def test_failed_requests_keep_manual_meal_choices_usable(browser_app, pages):
     owner, cook = pages
     sign_in(owner, browser_app, 'owner'); sign_in(cook, browser_app, 'cook')
     seed_day(browser_app, owner, cook)
+    show_day(owner, '2026-12-04')
     owner.route('**/schedule*', lambda r: r.fulfill(status=503, content_type='application/json', body='{"detail":"Synthetic outage."}'))
     owner.get_by_role('button', name='Previous day', exact=True).click()
     expect(owner.get_by_role('button', name='Retry meals', exact=True)).to_be_visible()
@@ -77,7 +78,8 @@ def test_failed_requests_keep_manual_meal_choices_usable(browser_app, pages):
     owner.unroute('**/schedule*'); owner.get_by_role('button', name='Retry meals', exact=True).click()
     expect(dinner(owner)).to_contain_text('Dal tadka and Jeera rice')
     owner.route('**/weekly-plan?*', lambda r: r.fulfill(status=503, content_type='application/json', body='{"detail":"Synthetic outage."}'))
-    owner.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Meal plan', exact=True).click()
+    owner.get_by_role('navigation', name='Kitchen screens').get_by_role('button', name='Calendar', exact=True).click()
+    owner.get_by_role('button', name='Weekly meal plan', exact=True).click()
     expect(owner.get_by_role('button', name='Retry weekly plan', exact=True)).to_be_visible()
     owner.unroute('**/weekly-plan?*'); owner.get_by_role('button', name='Retry weekly plan', exact=True).click()
     expect(owner.get_by_role('heading', name='What’s cooking this week?', exact=True)).to_be_visible()

@@ -75,7 +75,10 @@ def browser_app(test_engine, monkeypatch):
     sock = socket.socket()
     sock.bind(('127.0.0.1', 0))
     url = f'http://127.0.0.1:{sock.getsockname()[1]}'
-    server = uvicorn.Server(uvicorn.Config(app, log_level='warning', access_log=False))
+    # Bound idle sockets and shutdown on Windows too; keep the stopped-thread
+    # assertion below so one browser scenario cannot leak into the next.
+    server = uvicorn.Server(uvicorn.Config(app, log_level='warning', access_log=False,
+        timeout_keep_alive=1, timeout_graceful_shutdown=5))
     thread = Thread(target=server.run, kwargs={'sockets': [sock]}, daemon=True)
     thread.start()
     try:

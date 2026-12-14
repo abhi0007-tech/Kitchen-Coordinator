@@ -1,5 +1,6 @@
 const paths = {
-  today: 'M4 7h16v14H4z M7 3v7 M17 3v7 M4 12h16',
+  'my-cook': 'M8 11a4 4 0 1 1 8 0 M5 21v-2a7 7 0 0 1 14 0v2 M7 7a3 3 0 0 1 5-4 3 3 0 0 1 5 4 M8 8h8',
+  today: 'M3 11l9-8 9 8 M5 10v11h14V10 M9 21v-7h6v7',
   weekly: 'M4 5h16v16H4z M4 10h16 M9 10v11 M15 10v11 M4 15h16',
   pantry: 'M5 4h14v17H5z M5 10h14 M9 7h6 M9 14h6 M9 18h6',
   groceries: 'M3 4h3l3 12h10l3-9H7 M10 20h.01 M18 20h.01',
