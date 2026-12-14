@@ -16,7 +16,7 @@ class State(TypedDict, total=False):
     question: str | None
 
 
-def merge(previous, extracted, context):
+def merge(previous, extracted, context, *, replace_single_target=False):
     from app.ai.proposals import resolve_date
     from app.features.pantry.units import ingredient_key
     def identity(row, keys):
@@ -38,6 +38,10 @@ def merge(previous, extracted, context):
     for field, keys in [('meals', ('date_text', 'slot')), ('menu_requests', ('date_text', 'slot')), ('pantry', ('kind', 'ingredient', 'date_text', 'slot'))]:
         for patch in extracted.model_dump(mode='json')[field]:
             index = next((i for i, old in enumerate(result[field]) if identity(old, keys) == identity(patch, keys)), None)
+            # An explicit correction of a single meal moves the draft instead
+            # of silently adding a second meal to the eventual confirmation.
+            if index is None and replace_single_target and field in ('meals', 'menu_requests') and len(result[field]) == 1 and len(getattr(extracted, field)) == 1:
+                index = 0
             # Resolve a single slot-less draft after asking which meal it means.
             # Multiple unresolved meals must not be guessed or collapsed.
             if index is None and field in ('meals', 'menu_requests') and patch.get('slot'):
@@ -73,7 +77,7 @@ def run_workflow(model, context, messages, previous, prepare_planning):
     def extract(state):
         value = model.complete(Extraction, HOUSEHOLD, {**payload, 'context': {
             key: value for key, value in context.items() if key != 'ingredients'}})
-        intent = merge(previous, value, context)
+        intent = merge(previous, value, context, replace_single_target=bool(re.search(r'\binstead\b|\brather than\b', messages[-1]['content'], re.I)))
         return {'intent': intent, 'question': value.question, 'steps': ['Household Request Agent']}
 
     def pantry(state):
@@ -99,7 +103,7 @@ def run_workflow(model, context, messages, previous, prepare_planning):
     graph.add_node('meal_planning', planning)
     graph.add_node('pantry_grocery', pantry)
     latest = messages[-1]['content'].lower()
-    entry = 'pantry_grocery' if context['surface'] == 'pantry' or (context['role'] == 'cook' and re.search(r'\b(container|stock|enough|delivery|arrived|left|pantry)\b', latest)) else 'household_request'
+    entry = 'pantry_grocery' if context['surface'] == 'pantry' or (context['role'] == 'cook' and re.search(r'\b(container|checked|stock|enough|delivery|arrived|left|pantry|empty|remaining)\b', latest)) else 'household_request'
     graph.add_edge(START, entry)
     def after_household(state):
         if state.get('question'):
