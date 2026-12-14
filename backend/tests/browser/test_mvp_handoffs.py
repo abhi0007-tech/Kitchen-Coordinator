@@ -28,7 +28,8 @@ class KitchenModel:
             'reason': 'Complementary vegetarian dal and rice courses for the confirmed occasion.'}])
 
 
-def test_personalized_dinner_shopping_receipt_and_occasion(browser_app, pages):
+def test_personalized_dinner_shopping_receipt_and_occasion(browser_app, pages, monkeypatch):
+    monkeypatch.setenv('AI_MODEL_MODE', 'demo')
     owner, cook = pages
     model = KitchenModel()
     app.dependency_overrides[get_ai_model] = lambda: model

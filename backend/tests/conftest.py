@@ -43,8 +43,9 @@ def no_paid_provider_key(request, monkeypatch):
     if live_evaluation(request):
         return
     # Provider adapter tests supply a dummy key and fake HTTP client explicitly.
-    monkeypatch.delenv('LLM_API_KEY', raising=False)
-    monkeypatch.delenv('OPENAI_API_KEY', raising=False)
+    # Empty values also prevent dotenv from reloading a developer's real key.
+    monkeypatch.setenv('LLM_API_KEY', '')
+    monkeypatch.setenv('OPENAI_API_KEY', '')
     monkeypatch.setenv('LLM_REQUIRED', 'false')
     # Local development may enable the live provider for demo sessions.
     # Pin test modes so no user's private provider settings affect this suite.
