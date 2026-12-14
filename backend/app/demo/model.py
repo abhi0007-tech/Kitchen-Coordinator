@@ -94,6 +94,8 @@ class DemoModel:
             quantity, unit = matched[-1] if matched else (bare[-1], None) if bare else (None, None)
             if latest.strip() in UNITS:
                 unit = latest.strip()
+            measured_correction = bool(re.search(r'\b(?:checked|measured|actually|now|instead)\b', latest)
+                                       and re.search(r'\d+(?:\.\d+)?\s*(?:' + unit_pattern + r')\b', latest))
             if any(word in text for word in ['delivery', 'arrived']):
                 order = re.findall(r'order\s*#?\s*(\d+)', text)
                 order_reference = order[-1] if order else None
@@ -103,23 +105,25 @@ class DemoModel:
                     quantity = None
                 pantry.append({'kind': 'receipt', 'ingredient': ingredient, 'quantity': quantity,
                                'unit': unit or None, 'order_reference': order_reference})
-            elif 'enough' in text:
+            elif 'enough' in text and not measured_correction:
                 pantry.append({'kind': 'coverage', 'ingredient': ingredient, 'date_text': date_text, 'slot': slot})
-            elif 'out of stock' in text or 'empty' in text or 'unavailable' in text:
+            elif ('out of stock' in text or 'empty' in text or 'unavailable' in text) and not measured_correction:
                 pantry.append({'kind': 'empty', 'ingredient': ingredient})
                 if context.get('meal_date') and any(word in text for word in ['suggest', 'alternative', 'replace', 'substitute']):
                     menu_requests.append({'date_text': context['meal_date'], 'slot': slot, 'unavailable_ingredients': [ingredient]})
             else:
                 pantry.append({'kind': 'measured', 'ingredient': ingredient, 'quantity': quantity, 'unit': unit or None})
         else:
-            if re.search(r'\b(?:out|away|absent)\b', text):
+            returning = bool(re.search(r'\b(?:back|eating at home|will eat|not (?:away|out|absent))\b', latest))
+            if re.search(r'\b(?:out|away|absent)\b', text) or returning:
                 names = [person['name'] for person in context.get('diners', []) if re.search(r'\b' + re.escape(person['name'].lower()) + r'\b', text)]
                 if re.search(r'\bi\b|\bme\b', text):
                     names.insert(0, 'I')
                 if names:
                     away_date = 'friday' if 'friday' in text and 'saturday' in text else date_text
                     slots = ['breakfast', 'lunch', 'dinner'] if re.search(r'\ball (?:day|meals)\b', text) else [slot]
-                    meals.extend({'date_text': away_date, 'slot': s, 'absent_names': names} for s in slots)
+                    meals.extend({'date_text': away_date, 'slot': s,
+                                  'present_names' if returning else 'absent_names': names} for s in slots)
             count_pattern = r'(\d+)\s*(?:(?:extra|additional|more)\s+)?(guests|people|diners|total)\b'
             count_text = latest if re.search(count_pattern, latest) else text
             count = re.search(count_pattern, count_text)
@@ -153,7 +157,10 @@ class DemoModel:
             wants_menu = any(word in text for word in ['menu', 'suggest', 'dishes'])
             if not count:
                 change = {'date_text': date_text, 'slot': slot}
-                if re.search(r'\bskip\b|\bno cooking\b|\b(?:we|everyone|household)\b.*\beating out\b', text):
+                reopening = bool(re.search(r'\b(?:unskip|resume cooking|cook after all|do not skip|don.t skip)\b', latest))
+                if reopening:
+                    change['skipped'] = False
+                elif re.search(r'\bskip\b|\bno cooking\b|\b(?:we|everyone|household)\b.*\beating out\b', text):
                     change['skipped'] = True
                 if not wants_menu:
                     tags = dietary_tags(text)
@@ -178,6 +185,8 @@ class DemoModel:
                 minutes = re.search(r'\b(?:under|within|in|at most|max)\s+(\d+)\s*(?:minutes?|mins?)\b', text)
                 if minutes:
                     menu_requests[-1]['available_minutes'] = int(minutes[1])
+        if not meals and not menu_requests and not pantry:
+            return schema(question='The offline demo supports meal attendance, guests, dietary instructions, dish suggestions and ingredient checks. Which date and meal would you like to plan? For other requests, use the manual screens or live AI mode.')
         return schema(meals=meals, menu_requests=menu_requests, pantry=pantry)
 
 

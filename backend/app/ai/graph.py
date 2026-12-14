@@ -37,6 +37,9 @@ def merge(previous, extracted, context, *, replace_single_target=False):
     result = AssistantIntent.model_validate(previous or {}).model_dump(mode='json')
     for field, keys in [('meals', ('date_text', 'slot')), ('menu_requests', ('date_text', 'slot')), ('pantry', ('kind', 'ingredient', 'date_text', 'slot'))]:
         for patch in extracted.model_dump(mode='json')[field]:
+            if field == 'pantry' and patch['kind'] == 'measured' and patch.get('quantity') is not None and patch.get('unit'):
+                result[field] = [old for old in result[field] if old['kind'] not in ('coverage', 'empty')
+                                 or ingredient_key(old['ingredient']) != ingredient_key(patch['ingredient'])]
             index = next((i for i, old in enumerate(result[field]) if identity(old, keys) == identity(patch, keys)), None)
             # An explicit correction of a single meal moves the draft instead
             # of silently adding a second meal to the eventual confirmation.
@@ -62,6 +65,11 @@ def merge(previous, extracted, context, *, replace_single_target=False):
                                 for full in value)]
                             value = list(dict.fromkeys(retained + value))
                         old[key] = value
+                # A person cannot remain both away and present after a correction.
+                if field == 'meals':
+                    for chosen, opposite in [('present_names', 'absent_names'), ('absent_names', 'present_names')]:
+                        names = {name.casefold() for name in patch.get(chosen, [])}
+                        old[opposite] = [name for name in old.get(opposite, []) if name.casefold() not in names]
     result['question'] = extracted.question
     # Old suggestions are recalculated; they are not silent authorizations.
     result['menus'] = []
