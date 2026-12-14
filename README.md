@@ -9,6 +9,12 @@ people, and when. Built with **React (JavaScript), FastAPI, PostgreSQL, and Lang
 [Try the demo](#try-the-demo) · [Run locally](#run-locally) ·
 [Deploy to Render](https://render.com/deploy?repo=https://github.com/abhi0007-tech/Kitchen-Coordinator)
 
+## Problem
+
+Meal choices, attendance changes and grocery requests often get scattered across
+messages. Kitchen Coordinator gives a household and its assigned cook one saved
+plan, with explicit confirmations and shared ingredient requirements.
+
 ## The everyday flow
 
 - **Household — Home, Calendar, My Cook, Settings.** Home opens today's breakfast,
@@ -42,6 +48,29 @@ not currently stored, so recommendations do not assume them.
 
 ## Try the demo
 
+### Submission scenario: three members
+
+Start the app, open `/?demo=submission` in a **fresh private browser window**, and
+select **Try demo**. Locally use http://127.0.0.1:5173/?demo=submission. Once this
+checkout is deployed, the same query works on the live app URL above.
+
+Each new session seeds only its own household:
+
+- Anita, Rahul and Meera, with connected cook Priya; the cook is not a diner.
+- Planned breakfast and dinner; lunch has no menu yet.
+- Rahul skips today's dinner, leaving two servings.
+- One pending grocery request for 300 g dal at a quoted INR 90.
+- An upcoming Saturday vegetarian birthday dinner for Meera, with three extra
+  guests: six servings of dal tadka and jeera rice. Dates are shown explicitly.
+
+Review the grocery request in **My Cook**. Switch to **Cook**, open **Groceries**
+and record the externally placed purchase, then its receipt. Open Saturday for
+the birthday menu and scaled quantities. Refresh either role to check persistence.
+The same session resumes without reseeding. Separate private sessions get different
+households; the fixture never edits real users or the existing standard demo.
+
+### Original four-member allocation walkthrough
+
 1. Select **Try demo** at the lower right of the sign-in page, then **Open Saturday**.
    Every session gets its own four-person household and assigned cook. The
    scenario dates are shown explicitly; the production calendar uses real local dates.
@@ -54,7 +83,7 @@ not currently stored, so recommendations do not assume them.
 4. Switch to **Household → Open Saturday → Dinner → People & dietary needs**.
    Change additional guests from eight to six and save. The cook sees **10 people**,
    **750 g Saturday rice**, and **100 g rice to buy** after refresh.
-5. On the cook's meal card, **Mark as prepared** saves its status. Retrying the
+5. On the cook's meal card, **Mark completed** saves its status. Retrying the
    action does not record preparation or deduct ingredients twice.
 
 Demo assistant responses are labelled offline examples, not a live provider
@@ -80,11 +109,41 @@ The retained strict completion API still requires reviewed measured usage.
 External purchases and partial receipts remain manual records of actions made
 elsewhere, with existing approval and retry protections.
 
+## Technology and architecture
+
+| Layer | Implementation |
+| --- | --- |
+| Browser | React, JavaScript/JSX and Vite; shared relative `/api` client |
+| API | FastAPI, Pydantic, SQLAlchemy and psycopg |
+| Persistence | PostgreSQL and versioned Alembic migrations |
+| Agent workflow | LangGraph with one configurable OpenAI-compatible provider |
+| Hosting | One Docker web service on Render; PostgreSQL on Neon |
+
+```mermaid
+flowchart LR
+  Browser[React: household and cook] -->|same-origin JSON and session cookie| API[FastAPI]
+  API --> Services[Permissions and deterministic kitchen services]
+  Services --> DB[(PostgreSQL)]
+  API --> Graph[LangGraph proposal workflow]
+  Graph --> LLM[Server-side LLM provider]
+  Graph --> Services
+```
+
+The graph extracts a household request, plans a catalog menu, or interprets a cook
+pantry observation as needed. Structured proposals are validated, previewed and
+confirmed before existing domain services save them. Drafts belong to their author
+and household. The API owns strict diet checks, arithmetic, allocation and approval
+transitions; the model has no external checkout or unrestricted database tool.
+Demo responses use a labelled deterministic model. No worker is needed by the
+implemented synchronous workflow. Registration, invitations, leave requests,
+recipe generation, payments and automated external purchasing are not implemented.
+
 ## Code map
 
-- [Household and cook home](frontend/src/features/meal-planning/HouseholdHome.jsx)
+- [Household home](frontend/src/features/meal-planning/HouseholdHome.jsx)
+- [Cook home](frontend/src/features/cook-schedule/CookHome.jsx)
 - [Dish choices](frontend/src/features/meal-planning/MealChoices.jsx)
-- [Grocery requirements](frontend/src/features/groceries/GroceryRequirements.jsx)
+- [Cook groceries and approvals](frontend/src/features/groceries/CookGroceries.jsx)
 - [Household menu confirmation](backend/app/features/recipes/selection.py)
 - [Shared completion logic](backend/app/features/meal_planning/completion.py)
 - [Agent prompts](backend/app/ai/prompts.py) and [weekly prompt](backend/app/ai/weekly.py)
@@ -174,7 +233,23 @@ makes a live provider request when a server-side key is configured.
 ## Deployment
 
 The Docker image builds React and serves it alongside FastAPI. The container
-runs migrations before starting the API.
+runs advisory-locked migrations before starting the API. `render.yaml` uses the
+root Dockerfile/context, port 10000, secure cookies, `/api/ready`, and automatic
+deploys disabled. These fields match the [Render Blueprint reference](https://render.com/docs/blueprint-spec).
+
+After approval to publish and deploy:
+
+1. Select the branch containing this reviewed version in the existing Render service.
+2. Back up PostgreSQL. Set `DATABASE_URL` privately with Neon TLS parameters;
+   keep `COOKIE_SECURE=true` and `MIGRATE_ON_STARTUP=true`.
+3. Keep Docker Command blank (`python -m app.serve` comes from the image).
+   Leave automatic deployment off and trigger a manual deploy.
+4. Wait for `/api/ready` to return 200, then verify the root app and a fresh
+   `/?demo=submission` session, both roles, saved edits and grocery approvals.
+
+For live AI, set `LLM_API_KEY`, `LLM_BASE_URL` and `LLM_MODEL` only in Render's
+server-side secret settings. No provider key is required for the offline demo.
+Use the operations guide below for migration locking, backups and schema-compatible rollback.
 
 - [Render + Neon deployment](docs/render-deployment.md)
 - [Deploy this repository to Render](https://render.com/deploy?repo=https://github.com/abhi0007-tech/Kitchen-Coordinator)
