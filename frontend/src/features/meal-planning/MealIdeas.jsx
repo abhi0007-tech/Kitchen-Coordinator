@@ -22,6 +22,7 @@ export default function MealIdeas({ household, meal, onSaved }) {
       <div className="idea-list">{result.choices.map(({ recipe, reason }) => <button disabled={busy} key={recipe.id} onClick={() => choose(recipe)}>
         <strong>{recipe.name}</strong><span>{reason}</span><small>Select dish →</small>
       </button>)}</div></>}
+    {result && <button disabled={busy} onClick={suggest}>{busy ? 'Finding dishes…' : 'Refresh suggestions'}</button>}
     {error && <div role="alert" className="error"><p>{error}</p><button disabled={busy} onClick={suggest}>Retry ideas</button><p className="hint">You can still choose dishes manually.</p></div>}
   </div>;
 }

@@ -59,6 +59,7 @@ WEEKLY_PROMPT = '''Plan a practical Indian household week using only supplied
 catalog IDs. Return exactly one menu for each target, no other dates or slots.
 Use the eligible IDs already checked by the server. Vary breakfasts and main
 dishes across the week; pair a curry/dal with rice or roti when time permits.
+Use accompaniments with a main dish, not as the entire meal. Avoid adding rice to rice-based mains.
 Each dish serves the entire confirmed headcount. Respect total sequential
 minutes. Prefer region/month seasonal hints and available ingredients; these
 are approximate guides, not claims about weather or local market stock.
@@ -114,7 +115,7 @@ def context(db, household_id, options):
               for p in pantry_rows(db, household_id) if p['ingredient_key'] in ingredient_names]
     payload = {'guide': seasonal_guide(start, options['region']), 'diet': options['diet'],
                'available_minutes': options['available_minutes'], 'targets': targets,
-               'catalog': [{**{k: r[k] for k in ('id', 'slug', 'name', 'dietary_tags', 'total_minutes', 'meal_slots', 'season_hints', 'region_hint')},
+               'catalog': [{**{k: r[k] for k in ('id', 'slug', 'name', 'dietary_tags', 'total_minutes', 'meal_slots', 'season_hints', 'region_hint', 'dish_role')},
                             'ingredients': [{'name': i['name'], 'unit': i['unit']} for i in r['ingredients']]} for r in recipes],
                'pantry': pantry}
     return meals, payload, blocked

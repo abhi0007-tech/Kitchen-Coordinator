@@ -108,7 +108,7 @@ class DemoModel:
 def weekly_example(payload):
     """Explicit sample menus; never substituted for a failed live LLM call."""
     catalog = {r['id']: r for r in payload['catalog']}
-    starches = {'jeera-rice', 'whole-wheat-roti'}
+    starches = {'jeera-rice', 'whole-wheat-roti', 'cucumber-raita'}
     menus = []
     for index, target in enumerate(payload['targets']):
         eligible = [catalog[r] for r in target['eligible_ids']]
@@ -120,7 +120,7 @@ def weekly_example(payload):
             choices = [r for r in mains if r['slug'] == 'idli-sambar'] or choices
         first = choices[index % len(choices)]
         chosen = [first]
-        if target['slot'] != 'breakfast' and first['slug'] != 'vegetable-khichdi':
+        if target['slot'] != 'breakfast' and first['slug'] not in {'vegetable-khichdi', 'vegetable-pulao', 'chicken-pulao'}:
             side = next((r for r in eligible if r['slug'] == ('jeera-rice' if index % 2 else 'whole-wheat-roti')
                          and first['total_minutes'] + r['total_minutes'] <= payload['available_minutes']), None)
             if side:

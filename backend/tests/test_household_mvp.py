@@ -3,6 +3,7 @@ from app.ai.dependencies import get_ai_model
 from app.demo.model import DemoModel
 from app.main import app
 from test_groceries import base, meal_path
+from copy import deepcopy
 
 
 def test_settings_are_private_versioned_and_used_by_calendar(clients):
@@ -55,3 +56,49 @@ def test_failed_or_invalid_ideas_keep_manual_selection_usable(clients):
     recipes = home.get(base(home) + '/recipes').json()
     recipe = next(r for r in recipes if r['slug'] == 'dal-tadka')
     assert home.post(path + '/selection', json={'recipe_ids': [recipe['id']], 'expected_version': before['version']}).status_code == 200
+
+
+def test_ideas_include_recent_meals_and_season_without_other_household_data(clients):
+    home, cook = clients['household'], clients['cook']
+    recipes = {r['slug']: r for r in home.get(base(home) + '/recipes').json()}
+    previous = base(cook) + '/meals/2026-12-04/breakfast'
+    assert cook.put(previous + '/menu', json={'recipe_ids': [recipes['vegetable-poha']['id']]}).status_code == 200
+
+    class CapturingModel(DemoModel):
+        payload = None
+        def complete(self, schema, instructions, payload):
+            self.payload = deepcopy(payload)
+            assert 'recent_menus' in instructions and 'advisory' in instructions
+            return super().complete(schema, instructions, payload)
+
+    model = CapturingModel()
+    app.dependency_overrides[get_ai_model] = lambda: model
+    path = meal_path(home, slot='breakfast')
+    before = home.get(path).json()
+    result = home.post(path + '/ideas', json={})
+    assert result.status_code == 200, result.text
+    context = model.payload['planning']['meals'][0]
+    assert len(context['candidates']) == 12
+    assert all('breakfast' in r['meal_slots'] for r in context['candidates'])
+    assert context['guide']['season'] == 'winter'
+    assert context['recent_menus'][0]['dishes'] == ['Vegetable poha']
+    assert context['candidates'][0]['slug'] != 'vegetable-poha'
+    assert all('id' not in p for p in context['attending_members'])
+    assert not {'orders', 'email', 'password', 'household_id'} & context.keys()
+    assert home.get(path).json() == before
+
+
+def test_ideas_reject_incomplete_alternatives_and_respect_dairy_restriction(clients):
+    home = clients['household']
+    path = meal_path(home, slot='breakfast')
+    assert home.put(path, json={'dietary_tags': ['dairy_free', 'vegetarian']}).status_code == 200
+    class CheckingModel(DemoModel):
+        def complete(self, schema, instructions, payload):
+            candidates = payload['planning']['meals'][0]['candidates']
+            assert all('dairy_free' in r['dietary_tags'] for r in candidates)
+            assert not {'paneer-bhurji', 'oats-porridge'} & {r['slug'] for r in candidates}
+            return schema(choices=[{'recipe_id': candidates[0]['id'], 'reason': 'Only one'}])
+    app.dependency_overrides[get_ai_model] = lambda: CheckingModel()
+    before = home.get(path).json()
+    assert home.post(path + '/ideas', json={}).status_code == 503
+    assert home.get(path).json() == before

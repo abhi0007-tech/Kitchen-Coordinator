@@ -16,7 +16,9 @@ def test_ideas_receive_only_attending_members_and_applicable_rules(clients, mode
         'category': 'grocery', 'strictness': 'preferred'}).status_code == 201
     recipes = home.get(base(home) + '/recipes').json()
     rice = next(r for r in recipes if r['slug'] == 'jeera-rice')
-    model.responses.append({'choices': [{'recipe_id': rice['id'], 'reason': 'Fits attending diners and nut-free vegetarian checks.'}]})
+    options = [rice] + [r for r in recipes if r['slug'] in {'dal-tadka', 'aloo-gobi'}]
+    model.responses.append({'choices': [{'recipe_id': r['id'], 'reason': 'Fits attending diners and nut-free vegetarian checks.'}
+                                        for r in options]})
     result = home.post(path + '/ideas', json={})
     assert result.status_code == 200, result.text
     context = model.calls[-1][2]['planning']['meals'][0]

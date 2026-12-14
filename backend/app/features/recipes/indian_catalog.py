@@ -79,5 +79,6 @@ SEASONAL.update({'methi-paratha': ['winter'], 'matar-paneer': ['winter'],
 
 def planning_hints(slug):
     return {'meal_slots': ['breakfast', 'lunch', 'dinner'] if slug in MULTI_SLOT else ['breakfast'] if slug in BREAKFAST else ['lunch', 'dinner'],
+            'dish_role': 'accompaniment' if slug in {'jeera-rice', 'whole-wheat-roti', 'cucumber-raita'} else 'main',
             'season_hints': SEASONAL.get(slug, ['all_year']),
             'region_hint': 'South India' if slug == 'idli-sambar' else 'Across India'}

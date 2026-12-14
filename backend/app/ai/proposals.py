@@ -178,15 +178,31 @@ class Resolver:
             if meal['completed_at'] or meal['skipped'] or not meal['portions']:
                 raise Clarification('Choose an active meal with diners before planning dishes.')
             exclude = unavailable | {self.ingredient(name) for name in request.unavailable_ingredients}
+            from app.ai.weekly import seasonal_guide
+            guide = seasonal_guide(date.fromisoformat(key[0]), 'North India')
+            recent = [{'date': m['meal_date'].isoformat(), 'slot': m['slot'],
+                       'recipe_ids': [r['id'] for r in m['menu']],
+                       'dishes': [r['name'] for r in m['menu']]}
+                      for m in calendar_view(self.db, self.household_id,
+                                             date.fromisoformat(key[0]) - timedelta(days=7),
+                                             date.fromisoformat(key[0]) - timedelta(days=1))
+                      if m['menu'] and not m['skipped'] and m['slot'] == key[1]]
+            recent_ids = {recipe_id for m in recent for recipe_id in m['recipe_ids']}
             candidates = [recipe for recipe in self.recipes
-                          if not menu_conflicts(meal, [recipe])
+                          if key[1] in recipe['meal_slots']
+                          and not menu_conflicts(meal, [recipe])
                           and set(request.dietary_tags).issubset(recipe['dietary_tags'])
                           and not any(ingredient_key(i['name']) in exclude for i in recipe['ingredients'])
                           and (not request.available_minutes or recipe['total_minutes'] <= request.available_minutes)]
             if not candidates:
                 raise Clarification('No eligible catalog dish meets the current dietary, ingredient and time constraints. Choose dishes manually, allow more preparation time, or ask the household to review its rules. Which option would you like?')
             existing_ids = {recipe['id'] for recipe in meal['menu']}
-            candidates = sorted(candidates, key=lambda recipe: (recipe['id'] not in existing_ids, recipe['id']))[:30]
+            requested_ids = {r['id'] for r in meal['requested_dishes']}
+            candidates = sorted(candidates, key=lambda recipe: (
+                recipe['id'] not in requested_ids, recipe['id'] not in existing_ids,
+                recipe['dish_role'] == 'accompaniment',
+                recipe['id'] in recent_ids,
+                guide['season'] not in recipe['season_hints'], recipe['id']))[:30]
             requested[key] = (request, {r['id'] for r in candidates})
             plan = self.db.get(PartyPlan, meal['id']) if meal['id'] else None
             budget = next((row['budget'] for row in operations['meals']
@@ -202,7 +218,7 @@ class Resolver:
                              'existing_menu': [r['name'] for r in meal['menu']], 'previous_conflicts': meal['menu_conflicts'],
                              'requested_dishes': [{'id': r['id'], 'name': r['name']} for r in meal['requested_dishes']],
                              'available_minutes': request.available_minutes, 'unavailable_ingredients': sorted(exclude),
-                             'candidates': candidates})
+                             'guide': guide, 'recent_menus': recent, 'candidates': candidates})
 
         if include_menus:
             suggested_targets = set()

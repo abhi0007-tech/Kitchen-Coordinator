@@ -73,6 +73,11 @@ def test_weekly_preview_confirm_retry_and_shared_board(weekly):
     assert len(model.calls) == 1 and model.calls[0]['guide']['season'] == 'winter'
     assert 'diners' not in model.calls[0] and 'household_id' not in model.calls[0]
     assert len({r['recipe_ids'][0] for r in draft['menus']}) >= 6
+    catalog = {r['id']: r for r in model.calls[0]['catalog']}
+    assert all(catalog[r['recipe_ids'][0]]['dish_role'] == 'main' for r in draft['menus'])
+    for menu in draft['menus']:
+        if catalog[menu['recipe_ids'][0]]['slug'] in {'vegetable-pulao', 'chicken-pulao', 'vegetable-khichdi'}:
+            assert len(menu['recipe_ids']) == 1
     assert action(cook, draft).status_code == 200
     saved = board(home)['meals']
     assert all(meal['menu'] for meal in saved)

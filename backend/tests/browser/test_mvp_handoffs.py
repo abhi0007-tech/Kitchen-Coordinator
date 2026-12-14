@@ -16,7 +16,9 @@ class KitchenModel:
             meal = payload['planning']['meals'][0]
             self.planning.append(meal)
             rice = next(r for r in meal['candidates'] if r['slug'] == 'jeera-rice')
-            return schema(choices=[{'recipe_id': rice['id'], 'reason': 'Vegetarian dinner for the confirmed diners.'}])
+            options = [rice] + [r for r in meal['candidates'] if r['id'] != rice['id']][:2]
+            return schema(choices=[{'recipe_id': r['id'], 'reason': 'Vegetarian dinner for the confirmed diners.'}
+                                   for r in options])
         if schema.__name__ == 'Extraction':
             return schema(menu_requests=[{'date_text': '2026-12-05', 'slot': 'dinner'}])
         assert schema.__name__ == 'MenuOutput'
@@ -46,7 +48,8 @@ def test_personalized_dinner_shopping_receipt_and_occasion(browser_app, pages, m
     card.get_by_role('button', name='Suggest 3 dishes', exact=True).click()
     expect(card.locator('.idea-list')).to_contain_text('Jeera rice')
     assert len(model.planning[0]['attending_members']) == 4
-    card.locator('.idea-list button').click()
+    expect(card.locator('.idea-list button')).to_have_count(3)
+    card.locator('.idea-list button').filter(has_text='Jeera rice').click()
     expect(card.get_by_role('button', name='Change dinner', exact=True)).to_be_visible()
     card.locator('.meal-attendance').get_by_role('checkbox').last.uncheck()
     expect(card).to_contain_text('3 people')

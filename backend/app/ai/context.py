@@ -27,13 +27,14 @@ def extraction_context(resolver):
 def planning_context(meals, pantry):
     result = []
     for meal in meals:
-        candidates = [fields(recipe, ('id', 'slug', 'name', 'dietary_tags', 'total_minutes')) | {
+        candidates = [fields(recipe, ('id', 'slug', 'name', 'dietary_tags', 'total_minutes', 'meal_slots', 'season_hints', 'region_hint', 'dish_role')) | {
             'ingredients': [fields(item, ('name', 'unit')) for item in recipe['ingredients']]}
             for recipe in meal['candidates']]
         ingredients = {ingredient_key(item['name']) for recipe in candidates for item in recipe['ingredients']}
         result.append(fields(meal, ('meal_date', 'slot', 'portions', 'serving_time', 'is_party', 'dietary_rule',
                                    'dietary_tags', 'attending_members', 'guest_count', 'budget',
-                                   'existing_menu', 'requested_dishes', 'available_minutes', 'unavailable_ingredients')) | {
+                                   'existing_menu', 'requested_dishes', 'available_minutes', 'unavailable_ingredients',
+                                   'guide', 'recent_menus')) | {
             'rules': [fields(rule, ('category', 'strictness', 'description', 'required_tags', 'weekly_count')) for rule in meal['rules']],
             'previous_conflicts': [fields(conflict, ('recipe_name', 'rule', 'message')) for conflict in meal['previous_conflicts']],
             'candidates': candidates,

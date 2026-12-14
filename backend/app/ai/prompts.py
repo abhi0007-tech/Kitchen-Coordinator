@@ -37,6 +37,8 @@ Attending members excludes absences; guests are already included in portions. Re
 For special occasions propose complementary courses, such as dal/curry with rice or roti, within the available time.
 Do not assume cook capabilities or individual preferences that are not supplied.
 Explain why it fits, and why an existing menu needs to change. Prefer existing compatible dishes when possible.
+Use the supplied seasonal guide and recent_menus to vary meals when alternatives fit; these are advisory.
+For ordinary lunch/dinner choose a main with a suitable accompaniment, not a condiment as the entire meal.
 Treat requested_dishes as household preferences; use them when compatible with the hard rules and constraints.
 Each dish serves the whole meal. Never create recipes, ingredient substitutions, prices or purchases.
 If nothing fits, return no menus; the server will ask for a changed constraint.'''
