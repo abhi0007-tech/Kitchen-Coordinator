@@ -97,6 +97,18 @@ planning and, for retained advanced APIs, pantry interpretation. Pydantic valida
 the output. The LLM receives the relevant household context and eligible recipes;
 provider credentials and calls stay on the server. It cannot place orders.
 
+The editable Indian catalog contains 31 dishes, including 12 breakfast choices.
+**Suggest 3 dishes** offers alternatives for the selected meal; selecting one
+confirms it. **Refresh suggestions** requests another response (a live model may
+repeat good matches). Recommendations receive attending members, applicable
+dietary rules and preferences, available preparation time, relevant pantry data,
+North India seasonal hints and the previous seven days of that meal slot's menus.
+Hard rules and meal suitability filter candidates before the model sees them;
+season and variety are advisory. Seasonal hints are approximate, not live market
+data. Startup inserts missing catalog recipes without rewriting existing ones.
+Demo mode stays labelled as offline examples; set `DEMO_AI_MODE=provider` with
+server-side provider settings to use the live model in demo sessions.
+
 FastAPI verifies active membership, dietary rules and record revisions. It owns
 headcounts, scaling, one-cook preparation schedules, stock/order allocation and
 spending approval checks. A preview alone changes no confirmed kitchen data.
