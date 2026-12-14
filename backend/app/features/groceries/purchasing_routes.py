@@ -195,8 +195,10 @@ def approve_purchase(household_id: int, purchase_id: int, data: PurchaseApproval
 
 @router.post('/purchases/{purchase_id}/record')
 def record_purchase(household_id: int, purchase_id: int, now: datetime = Depends(current_time), user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_cook(household_id, user, db, action='purchases.record')
+    member = require_household(household_id, user, db, action='purchases.record')
     house = lock_household(db, household_id)
+    if member.role != house.grocery_purchaser:
+        raise HTTPException(403, 'Only the currently assigned purchaser can confirm this external purchase.')
     row = find_purchase(db, household_id, purchase_id)
     if row.committed_at:
         return purchase_view(db, house, row, now)

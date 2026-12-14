@@ -33,6 +33,9 @@ PLANNING = COMMON + '''
 Propose one ordered menu for each supplied planning meal using only its server-filtered candidate recipes.
 Return recipe_ids from those candidates; do not return recipe_names. No other dates or meal slots may be added.
 Use the confirmed portions, mandatory diet, advisory preferences, available minutes, unavailable ingredients and party requirements.
+Attending members excludes absences; guests are already included in portions. Respect allergy checks in the mandatory rules.
+For special occasions propose complementary courses, such as dal/curry with rice or roti, within the available time.
+Do not assume cook capabilities or individual preferences that are not supplied.
 Explain why it fits, and why an existing menu needs to change. Prefer existing compatible dishes when possible.
 Treat requested_dishes as household preferences; use them when compatible with the hard rules and constraints.
 Each dish serves the whole meal. Never create recipes, ingredient substitutions, prices or purchases.

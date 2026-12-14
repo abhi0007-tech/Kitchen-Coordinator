@@ -188,8 +188,16 @@ class Resolver:
             existing_ids = {recipe['id'] for recipe in meal['menu']}
             candidates = sorted(candidates, key=lambda recipe: (recipe['id'] not in existing_ids, recipe['id']))[:30]
             requested[key] = (request, {r['id'] for r in candidates})
+            plan = self.db.get(PartyPlan, meal['id']) if meal['id'] else None
+            budget = next((row['budget'] for row in operations['meals']
+                           if (row['date'], row['slot']) == key and row['budget'] is not None),
+                          str(plan.budget) if plan else None)
             planning.append({'meal_date': key[0], 'slot': key[1], 'portions': meal['portions'],
                              'serving_time': meal['serving_time'], 'is_party': meal['is_party'],
+                             'attending_members': [{'name': person['name']} for person in meal['usual_diners']
+                                                   if person['id'] not in meal['absent_diner_ids']],
+                             'guest_count': meal['guest_count'], 'dietary_tags': meal['dietary_tags'],
+                             'budget': budget,
                              'dietary_rule': meal['dietary_rule'], 'rules': meal['applicable_rules'],
                              'existing_menu': [r['name'] for r in meal['menu']], 'previous_conflicts': meal['menu_conflicts'],
                              'requested_dishes': [{'id': r['id'], 'name': r['name']} for r in meal['requested_dishes']],

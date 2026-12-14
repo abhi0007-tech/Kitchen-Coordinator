@@ -18,7 +18,8 @@ ACTION_ROLES = MappingProxyType({
     'party.budget': HOUSEHOLD, 'party.approve': HOUSEHOLD,
     'spending.read': BOTH, 'spending.write': HOUSEHOLD,
     'purchases.read': BOTH, 'purchases.write': COOK,
-    'purchases.record': COOK, 'purchases.approve': HOUSEHOLD,
+    # Recording additionally checks the household's current assigned purchaser.
+    'purchases.record': BOTH, 'purchases.approve': HOUSEHOLD,
     # The manual delivery form has always allowed both roles.
     'receipts.write': BOTH,
     'assistant.use': BOTH, 'assistant.draft': BOTH, 'assistant.pantry': COOK,
