@@ -14,7 +14,7 @@ from app.features.recipes.catalog import seed_recipes, recipe_collection
 from app.features.meal_planning.schemas import MealInput
 from app.features.recipes.schemas import MenuInput
 
-def seed_session(db, now):
+def seed_session(db, now, *, diner_names=('Anita', 'Rahul', 'Meera', 'Arjun')):
     """Called once per new capability, in the same transaction as its login."""
     seed_recipes(db)
     suffix = uuid4().hex
@@ -27,7 +27,7 @@ def seed_session(db, now):
     db.add_all([Membership(household_id=house.id, user_id=owner.id, role='household'),
                 Membership(household_id=house.id, user_id=cook.id, role='cook')])
     diners = [Diner(household_id=house.id, name=name, meal_slots=['breakfast', 'lunch', 'dinner'])
-              for name in ['Anita', 'Rahul', 'Meera', 'Arjun']]
+              for name in diner_names]
     db.add_all(diners); db.flush()
     today = now.astimezone(ZoneInfo(house.timezone)).date()
     friday = today + timedelta(days=(4 - today.weekday()) % 7)

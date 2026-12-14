@@ -2,6 +2,8 @@
 from app.core.config import get_settings
 from datetime import timedelta
 from app.demo.sessions import demo_for_user, metadata
+from app.features.households.models import Diner
+from sqlalchemy import func, select
 
 
 def decorate_user_view(db, user_id, view):
@@ -10,6 +12,7 @@ def decorate_user_view(db, user_id, view):
         for household in view['households']:
             if household['id'] == demo.household_id:
                 household['demo'] = metadata(demo)
+                household['demo']['member_count'] = db.scalar(select(func.count()).select_from(Diner).where(Diner.household_id == demo.household_id))
     return view
 
 

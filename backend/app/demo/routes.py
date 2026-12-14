@@ -20,14 +20,19 @@ DEMO_COOKIE = 'kitchen_demo'
 
 
 @router.post('/start')
-def start(request: Request, response: Response, now: datetime = Depends(current_time), db: Session = Depends(get_db)):
+def start(request: Request, response: Response, scenario: Literal['standard', 'submission'] = 'standard',
+          now: datetime = Depends(current_time), db: Session = Depends(get_db)):
     if not get_settings().demo_enabled:
         raise HTTPException(404, 'Demo is disabled.')
     capability = request.cookies.get(DEMO_COOKIE)
     row = db.scalar(select(DemoSession).where(DemoSession.token_hash == token_hash(capability)).with_for_update()) if capability else None
     if row is None or row.expires_at <= now:
         capability = secrets.token_urlsafe(32)
-        house, owner, cook, friday, saturday = seed_session(db, now)
+        if scenario == 'submission':
+            from app.demo.submission import seed_submission
+            house, owner, cook, friday, saturday = seed_submission(db, now)
+        else:
+            house, owner, cook, friday, saturday = seed_session(db, now)
         row = DemoSession(token_hash=token_hash(capability), household_id=house.id, owner_id=owner.id, cook_id=cook.id,
                           active_role='household', friday=friday, saturday=saturday,
                           expires_at=now + timedelta(seconds=SESSION_SECONDS))
