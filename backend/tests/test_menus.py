@@ -1,5 +1,7 @@
 from datetime import datetime, timezone
 
+from decimal import Decimal
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import event, func, select
@@ -264,7 +266,15 @@ def test_recipe_seed_is_repeatable_and_does_not_mutate_bases(database):
         seed_recipes(db)
         db.commit()
         assert recipe_collection(db) == before
-        assert db.scalar(select(func.count()).select_from(Recipe)) == 15
+        from app.features.recipes.catalog import SEED_RECIPES
+        assert db.scalar(select(func.count()).select_from(Recipe)) == len(SEED_RECIPES)
+        assert len(before) == 31
+        assert sum('breakfast' in r['meal_slots'] for r in before) == 12
+        assert len({r['slug'] for r in before}) == len(before)
+        assert all(r['ingredients'] and r['total_minutes'] > 0 for r in before)
+        assert all(Decimal(i['quantity']) > 0 for r in before for i in r['ingredients'])
+        assert 'gluten_free' not in next(r for r in before if r['slug'] == 'aloo-paratha')['dietary_tags']
+        assert 'dairy_free' not in next(r for r in before if r['slug'] == 'oats-porridge')['dietary_tags']
         dal = next(recipe for recipe in before if recipe["slug"] == "dal-tadka")
         rice = next(recipe for recipe in before if recipe["slug"] == "jeera-rice")
         assert dal["base_servings"] == "4" and dal["total_minutes"] == 40

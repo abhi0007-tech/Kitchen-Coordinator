@@ -30,13 +30,54 @@ INDIAN_RECIPES = [
          ingredients=[('Whole-wheat flour', '320', 'g'), ('Water', '200', 'ml')]),
 ]
 
-BREAKFAST = {'vegetable-poha', 'vegetable-upma', 'besan-chilla', 'idli-sambar', 'egg-bhurji'}
+INDIAN_RECIPES += [
+    dict(slug='aloo-paratha', name='Aloo paratha', dietary_tags=['vegetarian', 'vegan', 'dairy_free', 'nut_free'], base_servings=4, prep_minutes=20, cook_minutes=20,
+         ingredients=[('Whole-wheat flour', '320', 'g'), ('Potatoes', '400', 'g'), ('Oil', '20', 'ml'), ('Water', '200', 'ml')]),
+    dict(slug='moong-dal-chilla', name='Moong dal chilla', dietary_tags=VEGAN, base_servings=4, prep_minutes=15, cook_minutes=20,
+         ingredients=[('Soaked moong dal', '400', 'g'), ('Onion', '100', 'g'), ('Oil', '15', 'ml'), ('Water', '150', 'ml')]),
+    dict(slug='vegetable-daliya', name='Vegetable daliya', dietary_tags=['vegetarian', 'vegan', 'dairy_free', 'nut_free'], base_servings=4, prep_minutes=10, cook_minutes=25,
+         ingredients=[('Broken wheat', '240', 'g'), ('Carrot', '100', 'g'), ('Peas', '100', 'g'), ('Oil', '10', 'ml'), ('Water', '800', 'ml')]),
+    dict(slug='paneer-bhurji', name='Paneer bhurji', dietary_tags=VEG, base_servings=4, prep_minutes=10, cook_minutes=15,
+         ingredients=[('Paneer', '400', 'g'), ('Onion', '150', 'g'), ('Tomato', '150', 'g'), ('Oil', '15', 'ml')]),
+    dict(slug='vegetable-uttapam', name='Vegetable uttapam', dietary_tags=VEGAN, base_servings=4, prep_minutes=10, cook_minutes=20,
+         ingredients=[('Idli batter', '600', 'g'), ('Onion', '100', 'g'), ('Tomato', '100', 'g'), ('Oil', '15', 'ml')]),
+    dict(slug='oats-porridge', name='Oats porridge with banana', dietary_tags=['vegetarian', 'nut_free'], base_servings=4, prep_minutes=5, cook_minutes=10,
+         ingredients=[('Oats', '200', 'g'), ('Milk', '800', 'ml'), ('Banana', '400', 'g')]),
+    dict(slug='methi-paratha', name='Methi paratha', dietary_tags=['vegetarian', 'vegan', 'dairy_free', 'nut_free'], base_servings=4, prep_minutes=15, cook_minutes=20,
+         ingredients=[('Whole-wheat flour', '320', 'g'), ('Fenugreek leaves', '150', 'g'), ('Oil', '20', 'ml'), ('Water', '180', 'ml')]),
+    dict(slug='rajma-masala', name='Rajma masala', dietary_tags=VEGAN, base_servings=4, prep_minutes=10, cook_minutes=30,
+         ingredients=[('Cooked kidney beans', '600', 'g'), ('Onion', '150', 'g'), ('Tomato', '200', 'g'), ('Oil', '15', 'ml')]),
+    dict(slug='matar-paneer', name='Matar paneer', dietary_tags=VEG, base_servings=4, prep_minutes=10, cook_minutes=25,
+         ingredients=[('Paneer', '300', 'g'), ('Peas', '200', 'g'), ('Tomato', '200', 'g'), ('Oil', '15', 'ml')]),
+    dict(slug='cabbage-peas', name='Cabbage and peas sabzi', dietary_tags=VEGAN, base_servings=4, prep_minutes=10, cook_minutes=20,
+         ingredients=[('Cabbage', '500', 'g'), ('Peas', '150', 'g'), ('Oil', '15', 'ml')]),
+    dict(slug='tinda-masala', name='Tinda masala', dietary_tags=VEGAN, base_servings=4, prep_minutes=15, cook_minutes=25,
+         ingredients=[('Apple gourd', '500', 'g'), ('Onion', '150', 'g'), ('Tomato', '150', 'g'), ('Oil', '15', 'ml')]),
+    dict(slug='vegetable-pulao', name='Vegetable pulao', dietary_tags=VEGAN, base_servings=4, prep_minutes=10, cook_minutes=25,
+         ingredients=[('Uncooked rice', '300', 'g'), ('Carrot', '150', 'g'), ('Peas', '150', 'g'), ('Cumin', '2', 'g'), ('Oil', '15', 'ml'), ('Water', '600', 'ml')]),
+    dict(slug='masoor-dal', name='Masoor dal', dietary_tags=VEGAN, base_servings=4, prep_minutes=10, cook_minutes=25,
+         ingredients=[('Red lentils', '200', 'g'), ('Tomato', '150', 'g'), ('Turmeric', '0.5', 'g'), ('Oil', '10', 'ml'), ('Water', '800', 'ml')]),
+    dict(slug='cucumber-raita', name='Cucumber raita', dietary_tags=VEG, base_servings=4, prep_minutes=10, cook_minutes=0,
+         ingredients=[('Yogurt', '400', 'g'), ('Cucumber', '250', 'g'), ('Cumin', '1', 'g')]),
+    dict(slug='egg-curry', name='Egg curry', dietary_tags=['non_vegetarian', 'gluten_free', 'dairy_free', 'nut_free'], base_servings=4, prep_minutes=10, cook_minutes=25,
+         ingredients=[('Eggs', '8', 'count'), ('Onion', '150', 'g'), ('Tomato', '200', 'g'), ('Oil', '15', 'ml')]),
+    dict(slug='chicken-pulao', name='Chicken pulao', dietary_tags=['non_vegetarian', 'gluten_free', 'dairy_free', 'nut_free'], base_servings=4, prep_minutes=15, cook_minutes=35,
+         ingredients=[('Chicken', '500', 'g'), ('Uncooked rice', '300', 'g'), ('Onion', '150', 'g'), ('Oil', '20', 'ml'), ('Water', '600', 'ml')]),
+]
+
+BREAKFAST = {'vegetable-poha', 'vegetable-upma', 'besan-chilla', 'idli-sambar', 'egg-bhurji',
+             'aloo-paratha', 'moong-dal-chilla', 'vegetable-daliya', 'paneer-bhurji',
+             'vegetable-uttapam', 'oats-porridge', 'methi-paratha'}
+MULTI_SLOT = {'paneer-bhurji', 'aloo-paratha', 'methi-paratha'}
 SEASONAL = {'aloo-gobi': ['winter'], 'palak-paneer': ['winter'], 'vegetable-poha': ['winter'],
             'vegetable-upma': ['winter'], 'vegetable-khichdi': ['winter', 'monsoon'],
             'lauki-dal': ['summer', 'monsoon'], 'bhindi-masala': ['summer', 'monsoon']}
+SEASONAL.update({'methi-paratha': ['winter'], 'matar-paneer': ['winter'],
+                 'vegetable-daliya': ['winter'], 'cabbage-peas': ['winter'],
+                 'tinda-masala': ['summer'], 'cucumber-raita': ['summer']})
 
 
 def planning_hints(slug):
-    return {'meal_slots': ['breakfast'] if slug in BREAKFAST else ['lunch', 'dinner'],
+    return {'meal_slots': ['breakfast', 'lunch', 'dinner'] if slug in MULTI_SLOT else ['breakfast'] if slug in BREAKFAST else ['lunch', 'dinner'],
             'season_hints': SEASONAL.get(slug, ['all_year']),
             'region_hint': 'South India' if slug == 'idli-sambar' else 'Across India'}

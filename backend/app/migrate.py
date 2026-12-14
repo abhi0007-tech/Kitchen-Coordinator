@@ -7,6 +7,7 @@ from alembic.config import Config
 from alembic.util.exc import CommandError
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.db import models  # Register shared ORM metadata.
@@ -29,6 +30,12 @@ def prepare():
         connection.execute(text('SELECT pg_advisory_xact_lock(:key)'), {'key': MIGRATION_LOCK})
         config.attributes['connection'] = connection
         command.upgrade(config, 'head')
+        # Insert new catalog entries under the same startup lock and transaction.
+        # Existing recipe quantities and saved menus are never overwritten.
+        from app.features.recipes.catalog import seed_recipes
+        with Session(bind=connection) as db:
+            seed_recipes(db)
+            db.flush()
 
 
 def main():
