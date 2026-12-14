@@ -34,7 +34,7 @@ def planning_context(meals, pantry):
         result.append(fields(meal, ('meal_date', 'slot', 'portions', 'serving_time', 'is_party', 'dietary_rule',
                                    'dietary_tags', 'attending_members', 'guest_count', 'budget',
                                    'existing_menu', 'requested_dishes', 'available_minutes', 'unavailable_ingredients',
-                                   'guide', 'recent_menus')) | {
+                                   'guide', 'recent_menus', 'requested_dietary_tags')) | {
             'rules': [fields(rule, ('category', 'strictness', 'description', 'required_tags', 'weekly_count')) for rule in meal['rules']],
             'previous_conflicts': [fields(conflict, ('recipe_name', 'rule', 'message')) for conflict in meal['previous_conflicts']],
             'candidates': candidates,

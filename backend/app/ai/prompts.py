@@ -12,6 +12,8 @@ Dates must be the user's date words (today, tomorrow, Friday, next Friday) or ex
 Use selected slot only if unmentioned. 'I/me' remains a diner name for server resolution. Count household members once.
 '8 people' is ambiguous: count_kind=ambiguous, never assume guests or total. Explicit '8 guests' means additional.
 Only change fields the user requested. For dietary menu suggestions use menu_requests; do not change calendar dietary rules for a cook.
+For non-veg/non vegetarian/chicken/meat menu requests, use menu_requests.dietary_tags=["non_vegetarian"].
+For vegetarian-only suggestions use ["vegetarian"]. Never encode non-vegetarian as vegetarian or silently remove an existing hard rule.
 Do not put calendar changes in meals for a menu-only request. Menu requests use the current saved headcount.
 Ask at most one focused question; retain the rest. Monetary values are INR decimal strings, never invented estimates.'''
 
@@ -33,6 +35,8 @@ PLANNING = COMMON + '''
 Propose one ordered menu for each supplied planning meal using only its server-filtered candidate recipes.
 Return recipe_ids from those candidates; do not return recipe_names. No other dates or meal slots may be added.
 Use the confirmed portions, mandatory diet, advisory preferences, available minutes, unavailable ingredients and party requirements.
+Honor requested_dietary_tags. A non_vegetarian request needs at least one eligible non-vegetarian dish;
+vegetarian rice/roti accompaniments are allowed. Never satisfy it with an entirely vegetarian menu.
 Attending members excludes absences; guests are already included in portions. Respect allergy checks in the mandatory rules.
 For special occasions propose complementary courses, such as dal/curry with rice or roti, within the available time.
 Do not assume cook capabilities or individual preferences that are not supplied.

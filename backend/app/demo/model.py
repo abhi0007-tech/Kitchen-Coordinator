@@ -20,7 +20,17 @@ class DemoModel:
             menus = []
             for meal in payload['planning']['meals']:
                 candidates = meal['candidates']
-                chosen = [r for name in ['dal-tadka', 'jeera-rice', 'aloo-gobi'] for r in candidates if r['slug'] == name][:2]
+                if 'non_vegetarian' in meal.get('requested_dietary_tags', []):
+                    main = next((r for r in candidates if 'non_vegetarian' in r['dietary_tags']), None)
+                    chosen = [main] if main else []
+                    if main and meal['slot'] != 'breakfast' and main['slug'] != 'chicken-pulao':
+                        side = next((r for r in candidates if r['slug'] == 'jeera-rice'), None)
+                        if side:
+                            chosen.append(side)
+                else:
+                    chosen = [r for name in ['dal-tadka', 'jeera-rice', 'aloo-gobi'] for r in candidates if r['slug'] == name][:2]
+                    if not chosen and candidates:
+                        chosen = [candidates[0]]
                 if meal.get('available_minutes'):
                     while chosen and sum(r['total_minutes'] for r in chosen) > meal['available_minutes']:
                         chosen.pop()
@@ -99,9 +109,12 @@ class DemoModel:
                     return schema(meals=meals, question='Separate vegetarian and non-vegetarian portions are not supported yet. Should the whole meal be vegetarian, or should I only update the guest count? Reply "vegetarian only" or "guests only".')
             if any(word in text for word in ['menu', 'suggest', 'dishes']):
                 servings = re.search(r'for\s+(\d+)', text)
+                nonveg_request = bool(re.search(r'\bnon[\s-]*(?:vegetarian|veg)\b|\b(?:chicken|meat|eggs?)\b', text))
+                if last_user.strip() in {'vegetarian', 'vegetarian alternative', 'vegetarian only', 'veg only'}:
+                    nonveg_request = False
                 menu_requests.append({'date_text': date_text, 'slot': slot,
                                       'desired_servings': int(servings.group(1)) if servings else None,
-                                      'dietary_tags': ['vegetarian'] if re.search(r'\bvegetarian\b', text) and not re.search(r'\bnon[\s-]*(?:vegetarian|veg)\b', text) else []})
+                                      'dietary_tags': ['non_vegetarian'] if nonveg_request else ['vegetarian'] if re.search(r'\b(?:vegetarian|veg)\b', text) else []})
         return schema(meals=meals, menu_requests=menu_requests, pantry=pantry)
 
 

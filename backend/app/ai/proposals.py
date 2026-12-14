@@ -188,18 +188,23 @@ class Resolver:
                                              date.fromisoformat(key[0]) - timedelta(days=1))
                       if m['menu'] and not m['skipped'] and m['slot'] == key[1]]
             recent_ids = {recipe_id for m in recent for recipe_id in m['recipe_ids']}
+            wants_nonveg = 'non_vegetarian' in request.dietary_tags
+            requested_tags = set(request.dietary_tags) - {'non_vegetarian'}
             candidates = [recipe for recipe in self.recipes
                           if key[1] in recipe['meal_slots']
                           and not menu_conflicts(meal, [recipe])
-                          and set(request.dietary_tags).issubset(recipe['dietary_tags'])
+                          and requested_tags.issubset(recipe['dietary_tags'])
                           and not any(ingredient_key(i['name']) in exclude for i in recipe['ingredients'])
                           and (not request.available_minutes or recipe['total_minutes'] <= request.available_minutes)]
             if not candidates:
                 raise Clarification('No eligible catalog dish meets the current dietary, ingredient and time constraints. Choose dishes manually, allow more preparation time, or ask the household to review its rules. Which option would you like?')
+            if wants_nonveg and not any('non_vegetarian' in r['dietary_tags'] for r in candidates):
+                raise Clarification('No eligible non-vegetarian dish fits this meal\'s dietary rules, ingredients and preparation time. Would you like a vegetarian alternative, or to review the meal\'s rules manually?')
             existing_ids = {recipe['id'] for recipe in meal['menu']}
             requested_ids = {r['id'] for r in meal['requested_dishes']}
             candidates = sorted(candidates, key=lambda recipe: (
                 recipe['id'] not in requested_ids, recipe['id'] not in existing_ids,
+                wants_nonveg and 'non_vegetarian' not in recipe['dietary_tags'],
                 recipe['dish_role'] == 'accompaniment',
                 recipe['id'] in recent_ids,
                 guide['season'] not in recipe['season_hints'], recipe['id']))[:30]
@@ -213,6 +218,7 @@ class Resolver:
                              'attending_members': [{'name': person['name']} for person in meal['usual_diners']
                                                    if person['id'] not in meal['absent_diner_ids']],
                              'guest_count': meal['guest_count'], 'dietary_tags': meal['dietary_tags'],
+                             'requested_dietary_tags': request.dietary_tags,
                              'budget': budget,
                              'dietary_rule': meal['dietary_rule'], 'rules': meal['applicable_rules'],
                              'existing_menu': [r['name'] for r in meal['menu']], 'previous_conflicts': meal['menu_conflicts'],
@@ -236,6 +242,8 @@ class Resolver:
                     recipes = [self.catalog[recipe_id] for recipe_id in suggestion.recipe_ids]
                 else:
                     recipes = [self.recipe(name) for name in suggestion.recipe_names]
+                if 'non_vegetarian' in request.dietary_tags and not any('non_vegetarian' in r['dietary_tags'] for r in recipes):
+                    raise HTTPException(422, 'The suggested menu does not include the requested non-vegetarian dish. Request another suggestion or choose dishes manually.')
                 if len({r['id'] for r in recipes}) != len(recipes) or not {r['id'] for r in recipes}.issubset(allowed):
                     raise HTTPException(422, 'The suggested menu conflicts with dietary rules, unavailable ingredients, or the allowed recipe collection.')
                 minutes = sum(r['total_minutes'] for r in recipes)

@@ -41,7 +41,9 @@ class MealRequest(MealTarget):
 
 class MenuRequest(MealTarget):
     desired_servings: StrictInt | None = Field(default=None, gt=0, le=10000)
-    dietary_tags: list[DietaryTag] = Field(default_factory=list, max_length=5)
+    # A menu preference may require a non-vegetarian main without requiring
+    # every accompaniment to contain meat. Meal-level hard tags stay unchanged.
+    dietary_tags: list[DietaryTag | Literal['non_vegetarian']] = Field(default_factory=list, max_length=6)
     available_minutes: StrictInt | None = Field(default=None, gt=0, le=1440)
     unavailable_ingredients: list[Name] = Field(default_factory=list, max_length=30)
 
