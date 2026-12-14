@@ -21,6 +21,7 @@ from app.ai.weekly_routes import router as weekly_router
 from app.demo.routes import router as demo_router
 from app.features.households.routes import router as household_router
 from app.ai.choices import router as ideas_router
+from app.features.meal_planning.cook_routes import router as cook_router
 
 
 @asynccontextmanager
@@ -45,6 +46,7 @@ app.include_router(weekly_router)
 app.include_router(demo_router)
 app.include_router(household_router)
 app.include_router(ideas_router)
+app.include_router(cook_router)
 
 
 @app.middleware("http")

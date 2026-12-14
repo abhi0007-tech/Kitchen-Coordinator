@@ -88,6 +88,7 @@ def calendar_view(db, household_id, start, end, *, include_earlier=False, lock_r
                 "dietary_rule": entry.dietary_rule if entry else "",
                 "dietary_tags": entry.dietary_tags if entry else [],
                 "completed_at": entry.completed_at if entry else None,
+                "started_at": entry.started_at if entry else None,
                 "portions": calculate_portions([p["id"] for p in usual], absent, guests, skipped),
                 "applicable_rules": [rule_view(rule) for rule in rules if applies(rule, day, slot)],
             }

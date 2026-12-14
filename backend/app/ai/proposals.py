@@ -31,7 +31,7 @@ from app.features.households.models import Diner, Household
 from app.features.meal_planning.models import PartyPlan
 from app.features.meal_planning.schemas import MealInput
 from app.features.meal_planning.service import calculate_portions, calendar_view, write_meal
-from app.features.pantry.coverage import pantry_token, requirements
+from app.features.pantry.coverage import pantry_token, requirements, save_coverage
 from app.features.pantry.models import MealIngredientCoverage, PantryBalance
 from app.features.pantry.schemas import PantryInput
 from app.features.pantry.service import pantry_view, write_pantry
@@ -352,11 +352,7 @@ def apply_proposal(db, household_id, user, proposal, draft_id, now):
             write_pantry(db, household_id, PantryInput(ingredient=row['ingredient'], unit=row['unit'], state='needs_check'), user, now)
             db.flush(); db.expire_all()
         pantry = next((p for p in pantry_rows(db, household_id) if (p['ingredient_key'], p['unit']) == (row['ingredient'], row['unit'])), None)
-        values = {'required_quantity': Decimal(row['quantity']), 'requirement_token': row['requirement_token'],
-                  'pantry_token': pantry_token(pantry), 'checked_at': now}
-        db.execute(insert(MealIngredientCoverage).values(meal_id=entry.id, household_id=household_id,
-                   ingredient_key=row['ingredient'], unit=row['unit'], **values).on_conflict_do_update(
-                       constraint='uq_meal_ingredient_coverage', set_=values))
+        save_coverage(db, household_id, entry.id, row['ingredient'], row['unit'], row['quantity'], row['requirement_token'], pantry, now)
     party_targets = {(row['date'], row['slot']) for row in proposal['menus'] if row['apply']}
     budgets = {(row['date'], row['slot']): row['budget'] for row in proposal['meals'] if row['budget'] is not None}
     party_targets.update(budgets)

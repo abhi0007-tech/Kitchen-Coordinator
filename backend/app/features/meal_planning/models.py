@@ -64,6 +64,7 @@ class MealEntry(Base):
     dietary_rule: Mapped[str] = mapped_column(Text, default="")
     dietary_tags: Mapped[list[str]] = mapped_column(JSON, default=list, server_default="[]")
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     requested_recipe_ids: Mapped[list[int]] = mapped_column(JSON, default=list, server_default="[]")
     request_revision: Mapped[int] = mapped_column(Integer, default=0, server_default='0')
     request_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -5,6 +5,7 @@ import hashlib
 import json
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 
 from app.core.quantities import decimal_text
 from app.features.pantry.models import MealIngredientCoverage
@@ -26,6 +27,15 @@ def pantry_token(row):
     return token(None if row is None else {'id': row['id'], 'state': row['state'],
                  'quantity': None if row['quantity'] is None else decimal_text(Decimal(row['quantity'])),
                  'checked_at': row['checked_at']})
+
+
+def save_coverage(db, household_id, meal_id, ingredient, unit, quantity, requirement_token, balance, now):
+    """Shared by manual checks and confirmed AI proposals; never add physical stock."""
+    values = {'required_quantity': Decimal(quantity), 'requirement_token': requirement_token,
+              'pantry_token': pantry_token(balance), 'checked_at': now}
+    db.execute(insert(MealIngredientCoverage).values(meal_id=meal_id, household_id=household_id,
+        ingredient_key=ingredient, unit=unit, **values).on_conflict_do_update(
+            constraint='uq_meal_ingredient_coverage', set_=values))
 
 
 def coverage_views(db, household_id, meals, pantry):
