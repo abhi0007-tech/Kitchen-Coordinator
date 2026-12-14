@@ -11,21 +11,26 @@ people, and when. Built with **React (JavaScript), FastAPI, PostgreSQL, and Lang
 
 ## The everyday flow
 
-- **Household — Home, Meal plan, Settings.** Home opens tomorrow's breakfast,
-  lunch and dinner in the household's timezone. Pick dishes and confirm a meal,
-  or ask the assistant to suggest a plan. Change guests, eating-out diners and
-  dietary needs within the relevant meal. Settings holds recurring dietary
-  days and grocery quality preferences.
+- **Household — Home, Calendar, My Cook, Settings.** Home opens today's breakfast,
+  lunch and dinner, with a Tomorrow switch. Choose dishes manually or request
+  three personalized ideas, then select one to confirm. Toggle individual
+  attendance; zero diners skips the meal. Calendar offers a monthly overview,
+  meal events and the existing weekly planner. My Cook holds grocery approvals,
+  purchase status and party estimates. Settings holds members, food rules,
+  default serving times and external shopping responsibility.
 - **Cook — Cooking plan, Groceries.** See today's confirmed dishes, people,
   serving times and preparation details. Household updates appear in the bell.
   Mark a meal prepared without filling in inventory forms.
 - **One assistant.** Messages become structured proposals. Clarify ambiguous
   details, adjust the draft, and confirm before anything changes. The household
-  can also request, edit and confirm a seasonal Indian week from Meal plan.
+  can also request, edit and confirm a seasonal Indian week from Calendar →
+  Weekly meal plan. Offline demo ideas are explicitly labelled.
 
-Pantry management, manual inventory, external purchase/receipt forms and party
-approval screens are hidden in this MVP. Their code, data and permission-checked
-API endpoints are retained; they are not extra navigation tabs.
+Pantry management and manual inventory stay hidden. Existing external purchase
+and receipt forms are under the cook's Groceries → Purchases & deliveries;
+party reviews are under My Cook. No external checkout is performed. Existing
+permissions are unchanged. Cook leave/replacement requests and self-service
+assignment management are not implemented.
 
 ## Try the demo
 
