@@ -19,6 +19,12 @@ services:
         value: 'true'
       - key: DEMO_AI_MODE
         value: demo
+      - key: LLM_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: LLM_MODEL
+        value: openai/gpt-oss-120b
+      - key: LLM_API_KEY
+        sync: false
       - key: AI_MODEL_MODE
         value: provider
       - key: PORT

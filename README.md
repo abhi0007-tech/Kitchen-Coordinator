@@ -262,7 +262,13 @@ After approval to publish and deploy:
    `/?demo=submission` session, both roles, saved edits and grocery approvals.
 
 For live AI, set `LLM_API_KEY`, `LLM_BASE_URL` and `LLM_MODEL` only in Render's
-server-side secret settings. No provider key is required for the offline demo.
+server-side settings: `LLM_BASE_URL=https://api.groq.com/openai/v1` and
+`LLM_MODEL=openai/gpt-oss-120b`; store the Groq key privately as `LLM_API_KEY`.
+Update existing environment overrides: changing the code default alone does not
+replace an older Render model setting. `AI_MODEL_MODE=provider` enables live AI
+for normal accounts; set `DEMO_AI_MODE=provider` explicitly for live demo sessions.
+The default demo remains labelled offline (`DEMO_AI_MODE=demo`) and needs no key.
+No cloud settings have been changed by this preparation.
 Use the operations guide below for migration locking, backups and schema-compatible rollback.
 
 - [Render + Neon deployment](docs/render-deployment.md)
@@ -274,3 +280,25 @@ Use the operations guide below for migration locking, backups and schema-compati
 
 External checkout, account registration/invitations, and automated demo-data
 cleanup are outside the current scope.
+
+
+## AI submission validation
+
+The configurable submission model is **Groq `openai/gpt-oss-120b`**. LangGraph
+extracts requests and proposes catalog dishes; FastAPI checks permissions, hard
+dietary rules, portions, ingredient scaling, schedules and grocery coverage.
+A dietary instruction creates a rule preview; a recommendation proposes dishes.
+Confirmation is required for saved changes. Organic sourcing and live seasonal
+availability are not verified; suggestion explanations say so.
+
+In the isolated live comparison, 120b passed **9/10** scenarios versus **5/10**
+for 20b. The formerly failed vegan-rule case passed after the routing correction
+with one real 120b extraction call, no planning call and no write before
+confirmation. These are small samples, not a reliability guarantee. See
+[benchmark results and limitations](docs/ai-benchmark.md).
+
+Provider timeouts, malformed output and rate limits leave saved kitchen data
+unchanged. Manual dish selection remains available. Retries are bounded to one
+and share the original request deadline; long provider delays are returned to
+the user instead of blocking the API. Unit/CI tests use fake providers; paid
+quality checks remain opt-in.

@@ -8,6 +8,15 @@ from app.core.config import ConfigurationError, Settings, load_environment
 DATABASE = 'postgresql+psycopg://test:dummy-database-password@localhost/test'
 
 
+def test_submission_model_default_and_explicit_deployment_override():
+    default = Settings.from_env({})
+    assert default.llm_base_url == 'https://api.groq.com/openai/v1'
+    assert default.llm_model == 'openai/gpt-oss-120b'
+    other = Settings.from_env({'LLM_BASE_URL': 'https://api.openai.com/v1', 'LLM_MODEL': 'configured-model'})
+    assert other.llm_base_url == 'https://api.openai.com/v1'
+    assert other.llm_model == 'configured-model'
+
+
 def test_settings_hide_credentials_and_preserve_aliases():
     settings = Settings.from_env({'DATABASE_URL': DATABASE, 'OPENAI_API_KEY': 'dummy-alias-key'})
     assert settings.require_database_url() == DATABASE

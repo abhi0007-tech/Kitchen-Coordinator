@@ -69,7 +69,7 @@ locally, or the deployment platform's private environment settings:
 ```dotenv
 LLM_API_KEY=replace-with-your-groq-key
 LLM_BASE_URL=https://api.groq.com/openai/v1
-LLM_MODEL=openai/gpt-oss-20b
+LLM_MODEL=openai/gpt-oss-120b
 AI_MODEL_MODE=provider
 DEMO_AI_MODE=provider
 ```
@@ -77,6 +77,12 @@ DEMO_AI_MODE=provider
 Use `DEMO_AI_MODE=demo` to keep the public demo on its offline model. Changing
 local variables requires restarting FastAPI; production changes require a
 redeploy. The key belongs only on the backend, with no `VITE_` prefix.
+
+The submission default is Groq-hosted `openai/gpt-oss-120b`. Explicit deployment
+values override code defaults; update any older `LLM_MODEL` setting before
+redeploying. Retries honor `Retry-After` within the original 15-second budget,
+with at most one retry. Longer rate limits return a safe retry message; no
+automatic provider fallback changes the model or saved data.
 
 The model supports the workflow's best-effort structured JSON schemas. The
 client omits the unsupported `store` field specifically for Groq's endpoint;

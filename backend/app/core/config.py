@@ -51,8 +51,8 @@ def bounded_integer(env, name, default, minimum, maximum):
 class Settings:
     database_url: SecretStr | None = field(default=None, repr=False)
     llm_api_key: SecretStr | None = field(default=None, repr=False)
-    llm_base_url: str = 'https://api.openai.com/v1'
-    llm_model: str = 'gpt-4o-mini'
+    llm_base_url: str = 'https://api.groq.com/openai/v1'
+    llm_model: str = 'openai/gpt-oss-120b'
     ai_model_mode: str = 'provider'
     demo_ai_mode: str = 'demo'
     demo_enabled: bool = True
@@ -92,7 +92,7 @@ class Settings:
                 raise ValueError()
         except (TypeError, ValueError):
             raise ConfigurationError('PORT must be an integer from 1 to 65535.') from None
-        endpoint = env.get('LLM_BASE_URL', 'https://api.openai.com/v1').strip().rstrip('/')
+        endpoint = env.get('LLM_BASE_URL', 'https://api.groq.com/openai/v1').strip().rstrip('/')
         try:
             url = urlsplit(endpoint)
             # Credentials belong in the Authorization header, never a logged URL.
@@ -104,7 +104,7 @@ class Settings:
             _ = url.port
         except ValueError:
             raise ConfigurationError('LLM_BASE_URL must use HTTPS (or local HTTP) without credentials, query, or fragment.') from None
-        model = env.get('LLM_MODEL', 'gpt-4o-mini').strip()
+        model = env.get('LLM_MODEL', 'openai/gpt-oss-120b').strip()
         if not model or len(model) > 100 or not model.isascii() or any(char.isspace() or ord(char) < 32 for char in model):
             raise ConfigurationError('LLM_MODEL must be a model identifier of 1 to 100 ASCII characters without whitespace.')
         key = env.get('LLM_API_KEY', '').strip() or env.get('OPENAI_API_KEY', '').strip()
