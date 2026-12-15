@@ -302,3 +302,35 @@ unchanged. Manual dish selection remains available. Retries are bounded to one
 and share the original request deadline; long provider delays are returned to
 the user instead of blocking the API. Unit/CI tests use fake providers; paid
 quality checks remain opt-in.
+
+
+## Repeatable agent evaluations
+
+The separate [Kitchen agent evaluation framework](evaluations/kitchen/README.md)
+contains 30 synthetic scenarios and deterministic safety/task evaluators.
+Live runs use the existing agent with real Groq calls in a guarded local
+`kc_eval_*` PostgreSQL database. They produce JSON evidence and a Markdown report;
+production records are never used. A separate optional rubric call evaluates
+subjective menu variety.
+
+From the repository root, run offline scoring tests with:
+
+```powershell
+.venv/Scripts/python.exe -m pytest evaluations/kitchen/tests -q
+```
+
+After setting `EVAL_DATABASE_URL` to a dedicated local evaluation database and
+supplying the existing server-side provider key, explicitly opt in to paid calls:
+
+```powershell
+.venv/Scripts/python.exe -m evaluations.kitchen.run --live --model openai/gpt-oss-120b --judge --timeout-seconds 60 --output .local/evaluations/baseline
+.venv/Scripts/python.exe -m evaluations.kitchen.run --live --model openai/gpt-oss-120b --judge --timeout-seconds 60 --output .local/evaluations/revised --compare .local/evaluations/baseline/results.json
+```
+
+Establish the baseline before editing the agent. Keep the dataset, evaluator and
+model settings unchanged for the repeat. Infrastructure failures and subjective
+judge scores are reported separately from deterministic agent correctness.
+See the framework guide for exact disposable-database setup and limitations.
+Measured baseline/repeat findings and evidence locations are documented in
+[the evaluation report](docs/agent-evaluation.md). Provider failures are reported
+separately; this benchmark does not guarantee every assistant request succeeds.
