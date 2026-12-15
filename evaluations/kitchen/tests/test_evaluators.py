@@ -113,3 +113,17 @@ def test_report_excludes_infrastructure_and_noncomparable_runs(tmp_path):
     report = (tmp_path / 'report.md').read_text(encoding='utf-8')
     assert 'excluded' in report and 'no improvement claim' in report
     assert json.loads((tmp_path / 'results.json').read_text())['results'][0]['classification'] == 'infrastructure_failure'
+
+
+def test_scoring_replay_preserves_raw_evidence_and_excludes_infrastructure():
+    from evaluations.kitchen.rescore import evidence_hash, rescore
+    from evaluations.kitchen.run import digest
+    case, evidence = fixture()
+    run = {'dataset_sha256': digest(DATASET), 'evaluator_sha256': 'old', 'results': [
+        {'id': case['id'], 'classification': 'infrastructure_failure', 'evidence': evidence, 'evaluation': {'score': 0}}]}
+    before = deepcopy(run)
+    result = rescore(run, DATASET, 'new')
+    assert run == before
+    assert result['evaluator_sha256'] == 'new'
+    assert evidence_hash(run) == evidence_hash(result)
+    assert result['results'][0]['classification'] == 'infrastructure_failure'

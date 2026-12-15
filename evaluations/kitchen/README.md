@@ -89,3 +89,19 @@ headers containing authorization and database URLs are never recorded.
 Keep generated results under ignored `.local/evaluations/`. Review the JSON
 before sharing it. Source dataset, runner, evaluators and offline tests belong
 in Git; generated evidence does not.
+
+## Replay deterministic scoring without paid calls
+
+If a scorer needs calibration (for example, recognizing equivalent `g`/`grams`
+units), preserve the collected evidence and replay scores into a new directory:
+
+```powershell
+.venv/Scripts/python.exe -m evaluations.kitchen.rescore .local/evaluations/baseline/results.json --output .local/evaluations/baseline-scored
+```
+
+This command makes no database or provider calls. It retains original collection
+scores and an evidence hash, verifies that raw responses and judge results did
+not change, and records the new evaluator hash. Establish this scored baseline
+before modifying the agent. Freeze that evaluator for the repeat and pass
+`baseline-scored/results.json` to `--compare`. Do not compare scores produced by
+different evaluators or silently replace raw evidence.
