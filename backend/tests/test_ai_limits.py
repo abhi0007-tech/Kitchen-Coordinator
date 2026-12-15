@@ -80,6 +80,44 @@ def test_timeout_bounded_and_redacted(transport, caplog):
     assert 'PRIVATE_NOTE' not in str(error.value) + caplog.text
 
 
+@pytest.mark.parametrize('header,expected', [('2', 2), ('invalid', 1), ('-3', 1)])
+def test_rate_limit_retry_honors_delay_and_is_bounded(transport, monkeypatch, header, expected):
+    calls, waits = [], []
+    monkeypatch.setattr('app.integrations.llm.sleep', waits.append)
+    def handler(request):
+        calls.append(request)
+        return httpx.Response(429, headers={'Retry-After': header}, text='PRIVATE_PROVIDER_BODY') if len(calls) == 1 else response()
+    transport(handler)
+    model = ProviderModel()
+    model.complete(Extraction, 'Structured.', {})
+    assert len(calls) == 2 and waits == [expected]
+    assert model.last_call['status'] == 'ok'
+
+
+@pytest.mark.parametrize('delay,retries,expected_calls', [('120', '1', 1), ('1', '0', 1), ('1', '1', 2)])
+def test_rate_limit_does_not_exceed_deadline_or_retry_limit(transport, monkeypatch, delay, retries, expected_calls):
+    calls, waits = [], []
+    monkeypatch.setenv('LLM_MAX_RETRIES', retries)
+    monkeypatch.setattr('app.integrations.llm.sleep', waits.append)
+    def handler(request):
+        calls.append(request)
+        return httpx.Response(429, headers={'Retry-After': delay}, text='PRIVATE_PROVIDER_BODY')
+    transport(handler)
+    with pytest.raises(ModelUnavailable, match='rate-limited') as error:
+        ProviderModel().complete(Extraction, 'Structured.', {})
+    assert len(calls) == expected_calls
+    assert len(waits) == expected_calls - 1
+    assert 'PRIVATE_PROVIDER_BODY' not in str(error.value)
+
+
+def test_retry_after_http_date():
+    from datetime import datetime, timezone
+    from email.utils import format_datetime
+    from app.integrations.llm import retry_delay
+    delay = retry_delay(httpx.Response(429, headers={'Retry-After': format_datetime(datetime.now(timezone.utc) + timedelta(seconds=30))}))
+    assert 28 <= delay <= 30
+
+
 @pytest.mark.parametrize('case', ['input', 'response', 'invalid_json', 'schema', 'tokens', 'refusal', 'unauthorized'])
 def test_invalid_or_oversized_requests_have_no_unbounded_retries(transport, monkeypatch, case):
     calls = []

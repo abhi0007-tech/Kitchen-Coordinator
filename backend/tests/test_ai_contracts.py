@@ -46,3 +46,25 @@ def test_valid_raw_dish_ideas_are_validated_and_read_only(clients):
     from app.ai.prompts import GROUNDED_REASON
     assert all(c['reason'] == GROUNDED_REASON for c in result.json()['choices'])
     assert home.get(meal_path(home)).json() == before
+
+
+@pytest.mark.parametrize('surface', ['assistant', 'ideas', 'weekly'])
+def test_rate_limit_message_reaches_each_entry_point(clients, surface):
+    from app.integrations.llm import ModelUnavailable
+    home = clients['household']
+    class LimitedModel:
+        mode = 'stub'
+        def complete(self, *args):
+            raise ModelUnavailable('The AI provider is rate-limited. Retry later; manual dish selection is available.')
+    app.dependency_overrides[get_ai_model] = LimitedModel
+    before = home.get(meal_path(home)).json()
+    if surface == 'assistant':
+        path, data = assistant(home) + '/drafts', {'client_key': str(uuid4()), 'message': 'Suggest dinner',
+            'context': {'surface': 'meal', 'meal_date': '2026-12-05', 'slot': 'dinner'}}
+    elif surface == 'weekly':
+        path, data = base(home) + '/weekly-plan/drafts', {'client_key': str(uuid4()), 'start': '2026-11-30'}
+    else:
+        path, data = meal_path(home) + '/ideas', {}
+    response = home.post(path, json=data)
+    assert response.status_code == 503 and 'rate-limited' in response.text
+    assert home.get(meal_path(home)).json() == before

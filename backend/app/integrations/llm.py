@@ -3,6 +3,9 @@
 import json
 import logging
 import re
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from math import ceil, isfinite
 from time import monotonic, sleep
 from urllib.parse import urlsplit
 
@@ -23,6 +26,25 @@ if not logger.handlers:
     handler.setFormatter(logging.Formatter('%(message)s'))
     logger.addHandler(handler)
 FAILURE = 'The assistant could not finish this request. Your saved kitchen data is unchanged; use manual menu selection or retry.'
+
+
+def retry_delay(response):
+    """Honor Retry-After without exposing provider bodies or waiting unboundedly."""
+    value = response.headers.get('retry-after', '')
+    try:
+        delay = float(value)
+    except ValueError:
+        try:
+            delay = (parsedate_to_datetime(value) - datetime.now(timezone.utc)).total_seconds()
+        except (TypeError, ValueError, OverflowError):
+            delay = 1.0
+    return max(1.0, delay) if isfinite(delay) else 1.0
+
+
+def rate_limit_error(delay):
+    wait = f' in about {ceil(delay)} seconds' if delay <= 86400 else ' later'
+    return ModelUnavailable('The AI provider is rate-limited. Please retry' + wait +
+                            '. Your saved kitchen data is unchanged; manual dish selection is available.')
 
 
 def redact_text(value, settings):
@@ -108,6 +130,14 @@ class ProviderModel:
                             body = json.loads(raw)
                     break
                 except (httpx.TransportError, httpx.HTTPStatusError) as error:
+                    if isinstance(error, httpx.HTTPStatusError) and error.response.status_code == 429:
+                        delay = retry_delay(error.response)
+                        # Retry only within the original deadline, leaving time
+                        # for the next request. Never shorten the provider delay.
+                        if attempt == settings.llm_max_retries or delay + 1 >= deadline - monotonic():
+                            raise rate_limit_error(delay) from None
+                        sleep(delay)
+                        continue
                     retryable = isinstance(error, (httpx.ConnectError, httpx.TimeoutException)) or (
                         isinstance(error, httpx.HTTPStatusError) and error.response.status_code in (502, 503, 504))
                     if not retryable or attempt == settings.llm_max_retries or deadline - monotonic() <= 0.1:

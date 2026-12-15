@@ -8,6 +8,7 @@ from fastapi.encoders import jsonable_encoder
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.integrations.llm import ModelUnavailable
 from app.ai.dependencies import get_ai_model
 from app.ai.models import AssistantDraft
 from app.ai.schemas import ConfirmInput
@@ -97,6 +98,8 @@ def generate(household_id: int, data: WeekInput, now: datetime = Depends(current
     require_household(household_id, user, db, action='assistant.use')
     try:
         menus = suggest(model, payload)
+    except ModelUnavailable as error:
+        raise HTTPException(503, str(error)) from None
     except Exception:
         raise HTTPException(503, 'Weekly suggestions are unavailable. Saved meals are unchanged; open any meal to choose dishes manually.') from None
     validate(menus, payload)

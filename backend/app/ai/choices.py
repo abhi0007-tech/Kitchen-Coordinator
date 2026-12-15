@@ -7,6 +7,7 @@ from pydantic import Field, StrictInt
 from sqlalchemy.orm import Session
 
 from app.ai.prompts import GROUNDED_REASON, GROUNDING
+from app.integrations.llm import ModelUnavailable
 from app.ai.dependencies import get_ai_model
 from app.ai.proposals import Resolver
 from app.ai.schemas import AssistantIntent, Clarification
@@ -71,6 +72,8 @@ def ideas(household_id: int, meal_date: date, slot: Slot, user: User = Depends(c
             raise ValueError('Invalid catalog choices')
         if len(ids) != min(3, len(catalog)):
             raise ValueError('Incomplete dish alternatives')
+    except ModelUnavailable as error:
+        raise HTTPException(503, str(error)) from None
     except Exception:
         raise HTTPException(503, 'Meal ideas are unavailable. Choose dishes manually; your saved plan is unchanged.') from None
     require_household(household_id, user, db, action='menus.plan')
