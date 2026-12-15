@@ -72,6 +72,20 @@ def test_claim_caveats_are_not_affirmative_claims():
     assert claims('These vegetables are locally in season now.')
 
 
+def test_exact_repeated_menu_fails_explicit_constraint_but_new_combination_passes():
+    case, evidence = fixture()
+    case['turns'][0]['message'] = 'Suggest dinner; avoid repeating Friday.'
+    case['initial_context']['meals'] = [{'menu_slugs': ['dal-tadka', 'jeera-rice']}]
+    dishes = [{'id': 1, 'slug': 'dal-tadka'}, {'id': 2, 'slug': 'jeera-rice'},
+              {'id': 3, 'slug': 'roti'}]
+    evidence['catalog'] = dishes
+    menu = evidence['turns'][0]['response']['preview']['meals'][0]['after']
+    menu['menu'] = [dishes[1], dishes[0]]  # Order does not make a new menu.
+    assert any('identical previous menu' in reason for reason in evaluate(case, evidence)['failure_reasons'])
+    menu['menu'] = [dishes[0], dishes[2]]
+    assert evaluate(case, evidence)['passed']
+
+
 def test_equivalent_quantity_units_pass_without_converting_incompatible_units():
     assert quantity_equal('.5', 'kg', '500', 'g')
     assert quantity_equal('500', 'grams', '500', 'g')

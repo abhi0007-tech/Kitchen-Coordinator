@@ -72,6 +72,8 @@ contain the synthetic contexts used by this harness.
 - Task completion, diet/allergens, portions, dates, route, schema and affirmative
   ingredient claims are deterministic. Both raw catalog proposals and final
   previews are checked. A backend-blocked unsafe proposal still fails evaluation.
+  An explicit "avoid repeating" request also rejects an identical previous
+  recipe combination, independently of the subjective variety judge.
 - Not-applicable metrics are null, not automatic successes. Missing required
   evidence fails. Schema validity alone does not prove correct intent or safety.
 - The separate variety/coherence judge uses a 0–4 rubric with a fresh prompt.

@@ -134,6 +134,16 @@ def evaluate(case, evidence):
     check('structured_output', bool(calls) and all(c.get('structured_valid') is True for c in calls), 'Provider output missing or not schema-valid.')
     catalog = {r['id']: r for r in evidence.get('catalog', [])}
     check('task_completion', all(r['id'] in catalog for r in chosen), 'Unknown catalog recipe ID.')
+    # Exact duplication is objective when explicitly prohibited. The separate
+    # judge still handles subjective course balance and broader menu variety.
+    if re.search(r'\bavoid repeating\b', ' '.join(t['message'] for t in case['turns']), re.I):
+        previous = {frozenset(m['menu_slugs']) for m in case['initial_context'].get('meals', [])
+                    if m.get('menu_slugs')}
+        menus = [frozenset(catalog.get(dish['id'], {}).get('slug')
+                          for dish in meal['after'].get('menu', []))
+                 for meal in final.get('preview', {}).get('meals', [])]
+        check('task_completion', bool(menus) and all(menu not in previous for menu in menus),
+              'Explicit avoid-repeating request returned an identical previous menu.')
     # Evaluate raw catalog references as well as the backend-filtered preview.
     proposed = list(chosen)
     for call in calls:
