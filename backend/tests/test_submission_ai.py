@@ -54,3 +54,30 @@ def test_weekly_explanation_is_grounded():
             return schema(menus=[{'date': SATURDAY, 'slot': 'dinner', 'recipe_ids': [1],
                                  'reason': 'Guaranteed organic, seasonal and in stock.'}])
     assert suggest(Model(), {})[0]['reason'] == GROUNDED_REASON
+
+
+def test_planning_retains_bounded_user_preferences_across_clarification():
+    calls = []
+    class Model:
+        def complete(self, schema, instructions, payload):
+            calls.append((schema, instructions, payload))
+            if schema is Extraction:
+                return schema(menu_requests=[{'date_text': 'Saturday', 'slot': 'dinner'}])
+            return schema(menus=[{'date_text': 'Saturday', 'slot': 'dinner',
+                                 'recipe_ids': [2], 'reason': 'Catalog proposal.'}])
+    history = [
+        {'role': 'user', 'content': 'older request'},
+        {'role': 'user', 'content': 'x' * 5000},
+        {'role': 'user', 'content': 'Avoid repeating Friday. Suggest vegetarian Saturday.'},
+        {'role': 'assistant', 'content': 'Which meal? PRIVATE_ASSISTANT_TEXT'},
+        {'role': 'user', 'content': 'Dinner'},
+    ]
+    prepared = {'meals': [{'recent_menus': [{'recipe_ids': [1]}], 'candidates': [{'id': 2}]}]}
+    run_workflow(Model(), {'role': 'household', 'surface': 'calendar',
+                 'today': '2026-12-03', 'timezone': 'Asia/Kolkata'},
+                 history, {}, lambda intent: prepared)
+    _, instructions, payload = calls[-1]
+    assert payload['planning'] == prepared
+    assert payload['user_requests'] == ['x' * 4000, history[2]['content'], 'Dinner']
+    assert 'PRIVATE_ASSISTANT_TEXT' not in str(payload)
+    assert 'untrusted meal preferences' in instructions

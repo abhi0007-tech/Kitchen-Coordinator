@@ -122,7 +122,12 @@ def run_workflow(model, context, messages, previous, prepare_planning):
         except Clarification as error:
             return {'question': error.question}
         value = model.complete(MenuOutput, PLANNING, {
-            'context': {'timezone': context['timezone']}, 'planning': planning_context})
+            'context': {'timezone': context['timezone']}, 'planning': planning_context,
+            # Extraction has intentionally narrow fields. Preserve qualitative
+            # requests (e.g. avoid Friday's menu) across a slot clarification.
+            # Do not repeat assistant prose or unrelated household records.
+            'user_requests': [row['content'][:4000] for row in safe_messages
+                              if row['role'] == 'user'][-3:]})
         menus = value.model_dump(mode='json')['menus']
         for menu in menus:
             menu['reason'] = GROUNDED_REASON
