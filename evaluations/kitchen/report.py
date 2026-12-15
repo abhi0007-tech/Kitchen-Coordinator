@@ -18,6 +18,7 @@ def write_report(run, directory, baseline=None):
     unknown = sum(not c.get('metadata', {}).get('usage') for c in calls)
     lines = ['# Kitchen Coordinator live evaluation', '',
              f"Run: {run['run_id']} · {run['started_at']} · model `{run['configuration']['model']}`", '',
+             'Configuration: `' + json.dumps(run['configuration'], sort_keys=True) + '`.', '',
              'Real Groq through the existing agent/API; synthetic local PostgreSQL only. No production data.', '',
              f"Completed {len(run['results'])}/{run['scenario_count']} scenarios. Classifications: {dict(counts)}.",
              f"Successful provider-call median: {median(times) / 1000:.3f} s." if times else 'No successful provider latency measured.',
@@ -37,6 +38,8 @@ def write_report(run, directory, baseline=None):
     judges = [(r['id'], r['judge']) for r in run['results'] if r.get('judge')]
     if judges:
         lines += ['', '## Separate subjective judge', '', 'Variety/coherence rubric 0–4; never included in deterministic pass/fail.']
+        judge_tokens = sum(j.get('metadata', {}).get('usage', {}).get('total_tokens', 0) for _, j in judges)
+        lines.append(f'Reported judge tokens: {judge_tokens}; separate from agent totals above.')
         for case_id, judge in judges:
             lines.append(f"- {case_id}: {json.dumps(judge, ensure_ascii=True)}")
     if baseline:
