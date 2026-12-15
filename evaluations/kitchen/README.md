@@ -64,6 +64,10 @@ after every scenario. Results contain actual synthetic API/model responses,
 schema validity, call latency, token usage, HTTP status/error codes, pacing,
 metric scores and failure reasons. Raw provider error bodies, credentials,
 headers containing authorization and database URLs are never recorded.
+Successful response content is captured within the configured response-size
+limit, including schema-invalid content. Validation diagnostics contain only
+error types and field paths. Evidence is redacted before writing and must only
+contain the synthetic contexts used by this harness.
 
 - Task completion, diet/allergens, portions, dates, route, schema and affirmative
   ingredient claims are deterministic. Both raw catalog proposals and final
@@ -105,3 +109,9 @@ not change, and records the new evaluator hash. Establish this scored baseline
 before modifying the agent. Freeze that evaluator for the repeat and pass
 `baseline-scored/results.json` to `--compare`. Do not compare scores produced by
 different evaluators or silently replace raw evidence.
+
+For a focused live diagnostic, add `--scenario intent-02-measured-stock` (repeat
+the option for several IDs). The full 30-case dataset is still validated, but
+the report records only the selected cases. A focused pass is not a full-suite
+pass. Runner changes invalidate paired comparisons; keep the original evidence
+and establish a new baseline for a changed runner.

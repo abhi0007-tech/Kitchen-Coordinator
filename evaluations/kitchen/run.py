@@ -18,6 +18,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from evaluations.kitchen.evaluators import evaluate, load_dataset
 from evaluations.kitchen.report import write_report
+from evaluations.kitchen.capture import observe_output
 
 ROOT = Path(__file__).resolve().parents[2]
 DATASET = Path(__file__).with_name('dataset.json')
@@ -73,6 +74,7 @@ def make_provider(settings):
             entry = {'schema': schema.__name__, 'pacing_ms': round(delay * 1000), 'http': [], 'structured_valid': False}
             self.calls.append(entry)
             def observe(response):
+                observe_output(response, schema, entry, settings.llm_max_response_bytes)
                 headers = {k: response.headers[k] for k in ('retry-after', 'x-ratelimit-remaining-tokens',
                            'x-ratelimit-reset-tokens', 'x-ratelimit-remaining-requests', 'x-ratelimit-reset-requests') if k in response.headers}
                 entry['http'].append({'status': response.status_code, 'quota': headers})
@@ -239,6 +241,7 @@ def main(argv=None):
     parser.add_argument('--dataset', type=Path, default=DATASET)
     parser.add_argument('--compare', type=Path, help='Baseline results.json; configuration/dataset/evaluators must match.')
     parser.add_argument('--judge', action='store_true', help='Separate paid rubric calls for marked subjective scenarios.')
+    parser.add_argument('--scenario', action='append', default=[], help='Run only this scenario ID; repeat for focused diagnostics, not a full-dataset result.')
     parser.add_argument('--timeout-seconds', type=int, choices=range(1, 61), help='Optional evaluation-only deadline override, identical for paired runs.')
     args = parser.parse_args(argv)
     if not args.live:
@@ -268,6 +271,12 @@ def main(argv=None):
     settings.require_provider_key()
     logging.getLogger('kitchen.model').disabled = True
     dataset = load_dataset(args.dataset)
+    cases = dataset['scenarios']
+    if args.scenario:
+        unknown = set(args.scenario) - {case['id'] for case in cases}
+        if unknown:
+            parser.error('Unknown scenario ID; use an ID from the evaluation dataset.')
+        cases = [case for case in cases if case['id'] in args.scenario]
     configuration = {'model': settings.llm_model, 'endpoint': settings.llm_base_url,
         'timeout_seconds': settings.llm_timeout_seconds, 'max_retries': settings.llm_max_retries,
         'max_output_tokens': settings.llm_max_output_tokens, 'max_input_bytes': settings.llm_max_input_bytes,
@@ -279,7 +288,7 @@ def main(argv=None):
         'evaluator_sha256': digest(Path(__file__).with_name('evaluators.py')),
         'runner_sha256': digest(__file__),
         'application_sha256': hashlib.sha256(b''.join(p.relative_to(ROOT).as_posix().encode() + p.read_bytes() for p in sources)).hexdigest(),
-        'scenario_count': len(dataset['scenarios']), 'results': []}
+        'scenario_count': len(cases), 'selected_scenarios': args.scenario, 'results': []}
     baseline = json.loads(args.compare.read_text(encoding='utf-8')) if args.compare else None
     if baseline and any(run.get(k) != baseline.get(k) for k in ('dataset_sha256', 'configuration', 'evaluator_sha256', 'runner_sha256')):
         parser.error('Baseline dataset, model configuration or evaluators differ; comparison refused.')
@@ -295,7 +304,7 @@ def main(argv=None):
             command.upgrade(config, 'head')
         with Session(isolated) as db:
             seed_demo(db)
-        for case in dataset['scenarios']:
+        for case in cases:
             provider.calls = []
             row = {'id': case['id'], 'category': case['category'], 'expected_intent': case['expected_intent']}
             started = time.monotonic()
