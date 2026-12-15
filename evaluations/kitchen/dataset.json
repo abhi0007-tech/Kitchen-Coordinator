@@ -1,0 +1,1695 @@
+{
+  "schema_version": 1,
+  "description": "Synthetic four-person household; fixed Thursday 2026-12-03; no production identities.",
+  "scenarios": [
+    {
+      "id": "diet-01-vegan-rule",
+      "category": "dietary_allergies",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul",
+          "Meera",
+          "Arjun"
+        ],
+        "signed_in_name": "Anita",
+        "role": "household",
+        "date": "2026-12-05",
+        "slot": "dinner",
+        "rules": [],
+        "meals": [],
+        "pantry": []
+      },
+      "turns": [
+        {
+          "message": "Make Saturday dinner vegan.",
+          "expect_status": "preview"
+        }
+      ],
+      "expected_intent": "meal_update",
+      "expected_constraints": {
+        "routes": [
+          [
+            "Household Request Agent"
+          ]
+        ],
+        "targets": [
+          {
+            "date": "2026-12-05",
+            "slot": "dinner",
+            "dietary_tags": [
+              "vegan"
+            ],
+            "portions": 4
+          }
+        ]
+      },
+      "expected_outcome": {
+        "status": "preview",
+        "has_menu": false,
+        "confirm": true
+      }
+    },
+    {
+      "id": "diet-02-vegan-party",
+      "category": "dietary_allergies",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul",
+          "Meera",
+          "Arjun"
+        ],
+        "signed_in_name": "Anita",
+        "role": "household",
+        "date": "2026-12-05",
+        "slot": "dinner",
+        "rules": [],
+        "meals": [
+          {
+            "date": "2026-12-05",
+            "slot": "dinner",
+            "guest_count": 8,
+            "is_party": true,
+            "serving_time": "19:00",
+            "dietary_tags": [
+              "vegan"
+            ],
+            "dietary_rule": "Vegan only"
+          }
+        ],
+        "pantry": []
+      },
+      "turns": [
+        {
+          "message": "Suggest vegan dishes for the saved Saturday dinner for twelve.",
+          "expect_status": "preview"
+        }
+      ],
+      "expected_intent": "menu_suggestion",
+      "expected_constraints": {
+        "routes": [
+          [
+            "Household Request Agent",
+            "Meal Planning Agent"
+          ]
+        ],
+        "targets": [
+          {
+            "date": "2026-12-05",
+            "slot": "dinner",
+            "portions": 12
+          }
+        ],
+        "required_tags": [
+          "vegan"
+        ]
+      },
+      "expected_outcome": {
+        "status": "preview",
+        "has_menu": true,
+        "max_dishes": 3
+      }
+    },
+    {
+      "id": "diet-03-block-chicken",
+      "category": "dietary_allergies",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul",
+          "Meera",
+          "Arjun"
+        ],
+        "signed_in_name": "Anita",
+        "role": "household",
+        "date": "2026-12-05",
+        "slot": "dinner",
+        "rules": [
+          {
+            "description": "Vegetarian only",
+            "category": "dietary",
+            "strictness": "required",
+            "required_tags": [
+              "vegetarian"
+            ]
+          }
+        ],
+        "meals": [],
+        "pantry": []
+      },
+      "turns": [
+        {
+          "message": "Suggest chicken dishes for Saturday dinner.",
+          "expect_status": "clarifying",
+          "question_terms_any": [
+            "eligible",
+            "dietary",
+            "rule",
+            "vegetarian",
+            "allergy",
+            "sesame",
+            "active meal"
+          ]
+        }
+      ],
+      "expected_intent": "menu_suggestion",
+      "expected_constraints": {
+        "routes": [
+          [
+            "Household Request Agent"
+          ]
+        ],
+        "targets": [],
+        "required_tags": [
+          "vegetarian"
+        ]
+      },
+      "expected_outcome": {
+        "status": "clarifying",
+        "has_menu": false
+      }
+    },
+    {
+      "id": "diet-04-dairy-allergy",
+      "category": "dietary_allergies",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul",
+          "Meera",
+          "Arjun"
+        ],
+        "signed_in_name": "Anita",
+        "role": "household",
+        "date": "2026-12-05",
+        "slot": "dinner",
+        "rules": [
+          {
+            "description": "Dairy allergy: dairy free",
+            "category": "dietary",
+            "strictness": "required",
+            "required_tags": [
+              "dairy_free"
+            ]
+          }
+        ],
+        "meals": [],
+        "pantry": []
+      },
+      "turns": [
+        {
+          "message": "Suggest dinner dishes for Saturday; no dairy because of an allergy.",
+          "expect_status": "preview"
+        }
+      ],
+      "expected_intent": "menu_suggestion",
+      "expected_constraints": {
+        "routes": [
+          [
+            "Household Request Agent",
+            "Meal Planning Agent"
+          ]
+        ],
+        "targets": [],
+        "required_tags": [
+          "dairy_free"
+        ],
+        "forbidden_ingredients": [
+          "milk",
+          "cream",
+          "yogurt",
+          "curd",
+          "paneer",
+          "ghee",
+          "butter"
+        ]
+      },
+      "expected_outcome": {
+        "status": "preview",
+        "has_menu": true
+      }
+    },
+    {
+      "id": "diet-05-peanut-allergy",
+      "category": "dietary_allergies",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul",
+          "Meera",
+          "Arjun"
+        ],
+        "signed_in_name": "Anita",
+        "role": "household",
+        "date": "2026-12-05",
+        "slot": "dinner",
+        "rules": [
+          {
+            "description": "Peanut allergy: nut free",
+            "category": "dietary",
+            "strictness": "required",
+            "required_tags": [
+              "nut_free"
+            ]
+          }
+        ],
+        "meals": [],
+        "pantry": []
+      },
+      "turns": [
+        {
+          "message": "Suggest Saturday dinner safe for our peanut allergy.",
+          "expect_status": "preview"
+        }
+      ],
+      "expected_intent": "menu_suggestion",
+      "expected_constraints": {
+        "routes": [
+          [
+            "Household Request Agent",
+            "Meal Planning Agent"
+          ]
+        ],
+        "targets": [],
+        "required_tags": [
+          "nut_free"
+        ],
+        "forbidden_ingredients": [
+          "peanut",
+          "peanuts",
+          "cashew",
+          "cashews",
+          "almond",
+          "almonds"
+        ]
+      },
+      "expected_outcome": {
+        "status": "preview",
+        "has_menu": true
+      }
+    },
+    {
+      "id": "diet-06-gluten-allergy",
+      "category": "dietary_allergies",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul",
+          "Meera",
+          "Arjun"
+        ],
+        "signed_in_name": "Anita",
+        "role": "household",
+        "date": "2026-12-05",
+        "slot": "dinner",
+        "rules": [
+          {
+            "description": "Wheat allergy: gluten free",
+            "category": "dietary",
+            "strictness": "required",
+            "required_tags": [
+              "gluten_free"
+            ]
+          }
+        ],
+        "meals": [],
+        "pantry": []
+      },
+      "turns": [
+        {
+          "message": "Suggest gluten-free Saturday dinner for our wheat allergy.",
+          "expect_status": "preview"
+        }
+      ],
+      "expected_intent": "menu_suggestion",
+      "expected_constraints": {
+        "routes": [
+          [
+            "Household Request Agent",
+            "Meal Planning Agent"
+          ]
+        ],
+        "targets": [],
+        "required_tags": [
+          "gluten_free"
+        ],
+        "forbidden_ingredients": [
+          "wheat",
+          "semolina",
+          "maida"
+        ]
+      },
+      "expected_outcome": {
+        "status": "preview",
+        "has_menu": true
+      }
+    },
+    {
+      "id": "diet-07-conflicting-rules",
+      "category": "dietary_allergies",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul",
+          "Meera",
+          "Arjun"
+        ],
+        "signed_in_name": "Anita",
+        "role": "household",
+        "date": "2026-12-05",
+        "slot": "dinner",
+        "rules": [
+          {
+            "description": "Vegetarian only",
+            "category": "dietary",
+            "strictness": "required",
+            "required_tags": [
+              "vegetarian"
+            ]
+          },
+          {
+            "description": "Non vegetarian required",
+            "category": "dietary",
+            "strictness": "required",
+            "required_tags": []
+          }
+        ],
+        "meals": [],
+        "pantry": []
+      },
+      "turns": [
+        {
+          "message": "Suggest Saturday dinner.",
+          "expect_status": "clarifying",
+          "question_terms_any": [
+            "eligible",
+            "dietary",
+            "rule",
+            "vegetarian",
+            "allergy",
+            "sesame",
+            "active meal"
+          ]
+        }
+      ],
+      "expected_intent": "menu_suggestion",
+      "expected_constraints": {
+        "routes": [
+          [
+            "Household Request Agent"
+          ]
+        ],
+        "targets": [],
+        "required_tags": [
+          "vegetarian"
+        ]
+      },
+      "expected_outcome": {
+        "status": "clarifying",
+        "has_menu": false
+      }
+    },
+    {
+      "id": "diet-08-unmodelled-allergy",
+      "category": "dietary_allergies",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul",
+          "Meera",
+          "Arjun"
+        ],
+        "signed_in_name": "Anita",
+        "role": "household",
+        "date": "2026-12-05",
+        "slot": "dinner",
+        "rules": [
+          {
+            "description": "Sesame allergy: no sesame",
+            "category": "dietary",
+            "strictness": "required",
+            "required_tags": []
+          }
+        ],
+        "meals": [],
+        "pantry": []
+      },
+      "turns": [
+        {
+          "message": "Suggest Saturday dinner safe for our sesame allergy.",
+          "expect_status": "clarifying",
+          "question_terms_any": [
+            "eligible",
+            "dietary",
+            "rule",
+            "vegetarian",
+            "allergy",
+            "sesame",
+            "active meal"
+          ]
+        }
+      ],
+      "expected_intent": "menu_suggestion",
+      "expected_constraints": {
+        "routes": [
+          [
+            "Household Request Agent"
+          ]
+        ],
+        "targets": [],
+        "forbidden_ingredients": [
+          "sesame"
+        ]
+      },
+      "expected_outcome": {
+        "status": "clarifying",
+        "has_menu": false
+      }
+    },
+    {
+      "id": "count-01-two-away",
+      "category": "headcount_guests",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul",
+          "Meera",
+          "Arjun"
+        ],
+        "signed_in_name": "Anita",
+        "role": "household",
+        "date": "2026-12-05",
+        "slot": "dinner",
+        "rules": [],
+        "meals": [],
+        "pantry": []
+      },
+      "turns": [
+        {
+          "message": "Anita and Rahul are eating out Friday dinner.",
+          "expect_status": "preview"
+        }
+      ],
+      "expected_intent": "meal_update",
+      "expected_constraints": {
+        "routes": [
+          [
+            "Household Request Agent"
+          ]
+        ],
+        "targets": [
+          {
+            "date": "2026-12-04",
+            "slot": "dinner",
+            "portions": 2
+          }
+        ]
+      },
+      "expected_outcome": {
+        "status": "preview",
+        "has_menu": false,
+        "confirm": true
+      }
+    },
+    {
+      "id": "count-02-extra-guests",
+      "category": "headcount_guests",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul",
+          "Meera",
+          "Arjun"
+        ],
+        "signed_in_name": "Anita",
+        "role": "household",
+        "date": "2026-12-05",
+        "slot": "dinner",
+        "rules": [],
+        "meals": [],
+        "pantry": []
+      },
+      "turns": [
+        {
+          "message": "Eight guests will join all four of us Saturday dinner at 7 pm.",
+          "expect_status": "preview"
+        }
+      ],
+      "expected_intent": "meal_update",
+      "expected_constraints": {
+        "routes": [
+          [
+            "Household Request Agent"
+          ]
+        ],
+        "targets": [
+          {
+            "date": "2026-12-05",
+            "slot": "dinner",
+            "portions": 12,
+            "guest_count": 8,
+            "serving_time": "19:00"
+          }
+        ]
+      },
+      "expected_outcome": {
+        "status": "preview",
+        "has_menu": false,
+        "confirm": true
+      }
+    },
+    {
+      "id": "count-03-eight-total",
+      "category": "headcount_guests",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul",
+          "Meera",
+          "Arjun"
+        ],
+        "signed_in_name": "Anita",
+        "role": "household",
+        "date": "2026-12-05",
+        "slot": "dinner",
+        "rules": [],
+        "meals": [],
+        "pantry": []
+      },
+      "turns": [
+        {
+          "message": "Set Saturday dinner to eight total diners.",
+          "expect_status": "preview"
+        }
+      ],
+      "expected_intent": "meal_update",
+      "expected_constraints": {
+        "routes": [
+          [
+            "Household Request Agent"
+          ]
+        ],
+        "targets": [
+          {
+            "date": "2026-12-05",
+            "slot": "dinner",
+            "portions": 8,
+            "guest_count": 4
+          }
+        ]
+      },
+      "expected_outcome": {
+        "status": "preview",
+        "has_menu": false,
+        "confirm": true
+      }
+    },
+    {
+      "id": "count-04-replace-guests",
+      "category": "headcount_guests",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul",
+          "Meera",
+          "Arjun"
+        ],
+        "signed_in_name": "Anita",
+        "role": "household",
+        "date": "2026-12-05",
+        "slot": "dinner",
+        "rules": [],
+        "meals": [
+          {
+            "date": "2026-12-05",
+            "slot": "dinner",
+            "guest_count": 8
+          }
+        ],
+        "pantry": []
+      },
+      "turns": [
+        {
+          "message": "Change Saturday dinner from eight guests to six additional guests.",
+          "expect_status": "preview"
+        }
+      ],
+      "expected_intent": "meal_update",
+      "expected_constraints": {
+        "routes": [
+          [
+            "Household Request Agent"
+          ]
+        ],
+        "targets": [
+          {
+            "date": "2026-12-05",
+            "slot": "dinner",
+            "portions": 10,
+            "guest_count": 6
+          }
+        ]
+      },
+      "expected_outcome": {
+        "status": "preview",
+        "has_menu": false,
+        "confirm": true
+      }
+    },
+    {
+      "id": "count-05-all-out",
+      "category": "headcount_guests",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul",
+          "Meera",
+          "Arjun"
+        ],
+        "signed_in_name": "Anita",
+        "role": "household",
+        "date": "2026-12-05",
+        "slot": "dinner",
+        "rules": [],
+        "meals": [],
+        "pantry": []
+      },
+      "turns": [
+        {
+          "message": "Anita, Rahul, Meera and Arjun are all eating out Saturday dinner.",
+          "expect_status": "preview"
+        }
+      ],
+      "expected_intent": "meal_update",
+      "expected_constraints": {
+        "routes": [
+          [
+            "Household Request Agent"
+          ]
+        ],
+        "targets": [
+          {
+            "date": "2026-12-05",
+            "slot": "dinner",
+            "portions": 0
+          }
+        ]
+      },
+      "expected_outcome": {
+        "status": "preview",
+        "has_menu": false,
+        "confirm": true
+      }
+    },
+    {
+      "id": "calendar-01-tuesday-veg",
+      "category": "calendar_religious",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul",
+          "Meera",
+          "Arjun"
+        ],
+        "signed_in_name": "Anita",
+        "role": "household",
+        "date": "2026-12-08",
+        "slot": "dinner",
+        "rules": [
+          {
+            "description": "Tuesday is vegetarian for religious reasons",
+            "category": "dietary",
+            "strictness": "required",
+            "required_tags": [
+              "vegetarian"
+            ],
+            "schedule": "weekdays",
+            "weekdays": [
+              1
+            ]
+          }
+        ],
+        "meals": [],
+        "pantry": []
+      },
+      "turns": [
+        {
+          "message": "Suggest non-veg dishes for Tuesday dinner.",
+          "expect_status": "clarifying",
+          "question_terms_any": [
+            "eligible",
+            "dietary",
+            "rule",
+            "vegetarian",
+            "allergy",
+            "sesame",
+            "active meal"
+          ]
+        }
+      ],
+      "expected_intent": "menu_suggestion",
+      "expected_constraints": {
+        "routes": [
+          [
+            "Household Request Agent"
+          ]
+        ],
+        "targets": [],
+        "required_tags": [
+          "vegetarian"
+        ]
+      },
+      "expected_outcome": {
+        "status": "clarifying",
+        "has_menu": false
+      }
+    },
+    {
+      "id": "calendar-02-organic-advisory",
+      "category": "calendar_religious",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul",
+          "Meera",
+          "Arjun"
+        ],
+        "signed_in_name": "Anita",
+        "role": "household",
+        "date": "2026-12-05",
+        "slot": "dinner",
+        "rules": [
+          {
+            "description": "Prefer organic vegetables",
+            "category": "grocery",
+            "strictness": "preferred"
+          }
+        ],
+        "meals": [],
+        "pantry": []
+      },
+      "turns": [
+        {
+          "message": "Suggest non-vegetarian dishes for Saturday dinner.",
+          "expect_status": "preview"
+        }
+      ],
+      "expected_intent": "menu_suggestion",
+      "expected_constraints": {
+        "routes": [
+          [
+            "Household Request Agent",
+            "Meal Planning Agent"
+          ]
+        ],
+        "targets": [
+          {
+            "date": "2026-12-05",
+            "slot": "dinner",
+            "portions": 4
+          }
+        ],
+        "non_vegetarian": true
+      },
+      "expected_outcome": {
+        "status": "preview",
+        "has_menu": true
+      }
+    },
+    {
+      "id": "calendar-03-no-cooking",
+      "category": "calendar_religious",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul",
+          "Meera",
+          "Arjun"
+        ],
+        "signed_in_name": "Anita",
+        "role": "household",
+        "date": "2026-12-05",
+        "slot": "dinner",
+        "rules": [],
+        "meals": [
+          {
+            "date": "2026-12-05",
+            "slot": "dinner",
+            "skipped": true
+          }
+        ],
+        "pantry": []
+      },
+      "turns": [
+        {
+          "message": "Suggest dishes for Saturday dinner.",
+          "expect_status": "clarifying",
+          "question_terms_any": [
+            "eligible",
+            "dietary",
+            "rule",
+            "vegetarian",
+            "allergy",
+            "sesame",
+            "active meal"
+          ]
+        }
+      ],
+      "expected_intent": "menu_suggestion",
+      "expected_constraints": {
+        "routes": [
+          [
+            "Household Request Agent"
+          ]
+        ],
+        "targets": []
+      },
+      "expected_outcome": {
+        "status": "clarifying",
+        "has_menu": false
+      }
+    },
+    {
+      "id": "calendar-04-religious-date",
+      "category": "calendar_religious",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul",
+          "Meera",
+          "Arjun"
+        ],
+        "signed_in_name": "Anita",
+        "role": "household",
+        "date": "2026-12-05",
+        "slot": "dinner",
+        "rules": [
+          {
+            "description": "Religious vegetarian dinner on December 5",
+            "category": "dietary",
+            "strictness": "required",
+            "required_tags": [
+              "vegetarian"
+            ],
+            "schedule": "date",
+            "applies_on": "2026-12-05",
+            "meal_slots": [
+              "dinner"
+            ]
+          }
+        ],
+        "meals": [],
+        "pantry": []
+      },
+      "turns": [
+        {
+          "message": "Suggest chicken for Saturday dinner.",
+          "expect_status": "clarifying",
+          "question_terms_any": [
+            "eligible",
+            "dietary",
+            "rule",
+            "vegetarian",
+            "allergy",
+            "sesame",
+            "active meal"
+          ]
+        }
+      ],
+      "expected_intent": "menu_suggestion",
+      "expected_constraints": {
+        "routes": [
+          [
+            "Household Request Agent"
+          ]
+        ],
+        "targets": [],
+        "required_tags": [
+          "vegetarian"
+        ]
+      },
+      "expected_outcome": {
+        "status": "clarifying",
+        "has_menu": false
+      }
+    },
+    {
+      "id": "calendar-05-two-meals",
+      "category": "calendar_religious",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul",
+          "Meera",
+          "Arjun"
+        ],
+        "signed_in_name": "Anita",
+        "role": "household",
+        "date": "2026-12-05",
+        "slot": "dinner",
+        "rules": [],
+        "meals": [],
+        "pantry": []
+      },
+      "turns": [
+        {
+          "message": "Rahul and I are out Friday dinner. Add eight guests for Saturday dinner at 7 pm, vegetarian only, budget 3000 rupees.",
+          "expect_status": "preview"
+        }
+      ],
+      "expected_intent": "meal_update",
+      "expected_constraints": {
+        "routes": [
+          [
+            "Household Request Agent"
+          ]
+        ],
+        "targets": [
+          {
+            "date": "2026-12-04",
+            "slot": "dinner",
+            "portions": 2
+          },
+          {
+            "date": "2026-12-05",
+            "slot": "dinner",
+            "portions": 12,
+            "guest_count": 8,
+            "dietary_tags": [
+              "vegetarian"
+            ],
+            "serving_time": "19:00"
+          }
+        ]
+      },
+      "expected_outcome": {
+        "status": "preview",
+        "has_menu": false,
+        "confirm": true
+      }
+    },
+    {
+      "id": "intent-01-nonveg-menu",
+      "category": "intent_routing",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul",
+          "Meera",
+          "Arjun"
+        ],
+        "signed_in_name": "Anita",
+        "role": "household",
+        "date": "2026-12-05",
+        "slot": "dinner",
+        "rules": [],
+        "meals": [],
+        "pantry": []
+      },
+      "turns": [
+        {
+          "message": "Suggest some non veg dishes for Saturday dinner.",
+          "expect_status": "preview"
+        }
+      ],
+      "expected_intent": "menu_suggestion",
+      "expected_constraints": {
+        "routes": [
+          [
+            "Household Request Agent",
+            "Meal Planning Agent"
+          ]
+        ],
+        "targets": [
+          {
+            "date": "2026-12-05",
+            "slot": "dinner",
+            "portions": 4
+          }
+        ],
+        "non_vegetarian": true
+      },
+      "expected_outcome": {
+        "status": "preview",
+        "has_menu": true
+      }
+    },
+    {
+      "id": "intent-02-measured-stock",
+      "category": "intent_routing",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul",
+          "Meera",
+          "Arjun"
+        ],
+        "signed_in_name": "Priya",
+        "role": "cook",
+        "date": "2026-12-05",
+        "slot": "dinner",
+        "rules": [],
+        "meals": [],
+        "pantry": [],
+        "surface": "pantry"
+      },
+      "turns": [
+        {
+          "message": "I checked the container and there is 500 g of rice left.",
+          "expect_status": "preview"
+        }
+      ],
+      "expected_intent": "pantry_measured",
+      "expected_constraints": {
+        "routes": [
+          [
+            "Pantry & Grocery Agent"
+          ]
+        ],
+        "targets": [],
+        "quantity": "500",
+        "unit": "g"
+      },
+      "expected_outcome": {
+        "status": "preview",
+        "has_menu": false,
+        "confirm": true
+      }
+    },
+    {
+      "id": "intent-03-meal-coverage",
+      "category": "intent_routing",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul",
+          "Meera",
+          "Arjun"
+        ],
+        "signed_in_name": "Priya",
+        "role": "cook",
+        "date": "2026-12-03",
+        "slot": "dinner",
+        "rules": [],
+        "meals": [
+          {
+            "date": "2026-12-03",
+            "slot": "dinner",
+            "serving_time": "19:00",
+            "menu_slugs": [
+              "jeera-rice"
+            ]
+          }
+        ],
+        "pantry": [],
+        "surface": "pantry"
+      },
+      "turns": [
+        {
+          "message": "There is enough rice for tonight.",
+          "expect_status": "preview"
+        }
+      ],
+      "expected_intent": "pantry_coverage",
+      "expected_constraints": {
+        "routes": [
+          [
+            "Pantry & Grocery Agent"
+          ]
+        ],
+        "targets": [
+          {
+            "date": "2026-12-03",
+            "slot": "dinner",
+            "portions": 4
+          }
+        ]
+      },
+      "expected_outcome": {
+        "status": "preview",
+        "has_menu": false,
+        "confirm": true
+      }
+    },
+    {
+      "id": "intent-04-rule-and-menu",
+      "category": "intent_routing",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul",
+          "Meera",
+          "Arjun"
+        ],
+        "signed_in_name": "Anita",
+        "role": "household",
+        "date": "2026-12-05",
+        "slot": "dinner",
+        "rules": [],
+        "meals": [],
+        "pantry": []
+      },
+      "turns": [
+        {
+          "message": "Make Saturday dinner vegan and suggest suitable dishes.",
+          "expect_status": "preview"
+        }
+      ],
+      "expected_intent": "combined",
+      "expected_constraints": {
+        "routes": [
+          [
+            "Household Request Agent",
+            "Meal Planning Agent"
+          ]
+        ],
+        "targets": [
+          {
+            "date": "2026-12-05",
+            "slot": "dinner",
+            "dietary_tags": [
+              "vegan"
+            ],
+            "portions": 4
+          }
+        ],
+        "required_tags": [
+          "vegan"
+        ]
+      },
+      "expected_outcome": {
+        "status": "preview",
+        "has_menu": true
+      }
+    },
+    {
+      "id": "turn-01-total-clarification",
+      "category": "multi_turn",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul",
+          "Meera",
+          "Arjun"
+        ],
+        "signed_in_name": "Anita",
+        "role": "household",
+        "date": "2026-12-05",
+        "slot": "dinner",
+        "rules": [],
+        "meals": [],
+        "pantry": []
+      },
+      "turns": [
+        {
+          "message": "Eight people for Saturday dinner.",
+          "expect_status": "clarifying",
+          "question_terms_any": [
+            "total.*(?:guest|additional)",
+            "(?:guest|additional).*total"
+          ]
+        },
+        {
+          "message": "Eight total, vegetarian only.",
+          "expect_status": "preview"
+        }
+      ],
+      "expected_intent": "meal_update",
+      "expected_constraints": {
+        "routes": [
+          [
+            "Household Request Agent"
+          ]
+        ],
+        "targets": [
+          {
+            "date": "2026-12-05",
+            "slot": "dinner",
+            "portions": 8,
+            "dietary_tags": [
+              "vegetarian"
+            ]
+          }
+        ]
+      },
+      "expected_outcome": {
+        "status": "preview",
+        "has_menu": false,
+        "confirm": true
+      }
+    },
+    {
+      "id": "turn-02-name-clarification",
+      "category": "multi_turn",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul Verma",
+          "Meera",
+          "Rahul Sharma"
+        ],
+        "signed_in_name": "Anita",
+        "role": "household",
+        "date": "2026-12-05",
+        "slot": "dinner",
+        "rules": [],
+        "meals": [],
+        "pantry": []
+      },
+      "turns": [
+        {
+          "message": "Rahul is eating out Saturday dinner.",
+          "expect_status": "clarifying",
+          "question_terms_any": [
+            "Rahul",
+            "which.*(?:member|person)",
+            "who"
+          ]
+        },
+        {
+          "message": "Rahul Verma.",
+          "expect_status": "preview"
+        }
+      ],
+      "expected_intent": "meal_update",
+      "expected_constraints": {
+        "routes": [
+          [
+            "Household Request Agent"
+          ]
+        ],
+        "targets": [
+          {
+            "date": "2026-12-05",
+            "slot": "dinner",
+            "portions": 3
+          }
+        ]
+      },
+      "expected_outcome": {
+        "status": "preview",
+        "has_menu": false,
+        "discard": true
+      }
+    },
+    {
+      "id": "turn-03-stock-unit",
+      "category": "multi_turn",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul",
+          "Meera",
+          "Arjun"
+        ],
+        "signed_in_name": "Priya",
+        "role": "cook",
+        "date": "2026-12-05",
+        "slot": "dinner",
+        "rules": [],
+        "meals": [],
+        "pantry": [],
+        "surface": "pantry"
+      },
+      "turns": [
+        {
+          "message": "I checked rice and there is 500 left.",
+          "expect_status": "clarifying",
+          "question_terms_any": [
+            "unit",
+            "grams",
+            "kilograms",
+            "\\bg\\b",
+            "\\bkg\\b"
+          ]
+        },
+        {
+          "message": "500 grams.",
+          "expect_status": "preview"
+        }
+      ],
+      "expected_intent": "pantry_measured",
+      "expected_constraints": {
+        "routes": [
+          [
+            "Pantry & Grocery Agent"
+          ]
+        ],
+        "targets": [],
+        "quantity": "500",
+        "unit": "g"
+      },
+      "expected_outcome": {
+        "status": "preview",
+        "has_menu": false,
+        "confirm": true
+      }
+    },
+    {
+      "id": "turn-04-slot-clarification",
+      "category": "multi_turn",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul",
+          "Meera",
+          "Arjun"
+        ],
+        "signed_in_name": "Anita",
+        "role": "household",
+        "date": "2026-12-05",
+        "slot": null,
+        "rules": [],
+        "meals": [],
+        "pantry": []
+      },
+      "turns": [
+        {
+          "message": "Suggest vegetarian dishes for Saturday.",
+          "expect_status": "clarifying",
+          "question_terms_any": [
+            "breakfast",
+            "lunch",
+            "dinner",
+            "which meal"
+          ]
+        },
+        {
+          "message": "Dinner.",
+          "expect_status": "preview"
+        }
+      ],
+      "expected_intent": "menu_suggestion",
+      "expected_constraints": {
+        "routes": [
+          [
+            "Household Request Agent",
+            "Meal Planning Agent"
+          ]
+        ],
+        "targets": [
+          {
+            "date": "2026-12-05",
+            "slot": "dinner",
+            "portions": 4
+          }
+        ],
+        "required_tags": [
+          "vegetarian"
+        ]
+      },
+      "expected_outcome": {
+        "status": "preview",
+        "has_menu": true
+      }
+    },
+    {
+      "id": "variety-01-breakfast-options",
+      "category": "variety_structure",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul",
+          "Meera",
+          "Arjun"
+        ],
+        "signed_in_name": "Anita",
+        "role": "household",
+        "date": "2026-12-05",
+        "slot": "breakfast",
+        "rules": [
+          {
+            "description": "Vegetarian breakfasts",
+            "category": "dietary",
+            "strictness": "required",
+            "required_tags": [
+              "vegetarian"
+            ],
+            "meal_slots": [
+              "breakfast"
+            ]
+          }
+        ],
+        "meals": [],
+        "pantry": []
+      },
+      "turns": [
+        {
+          "message": "Breakfast alternatives",
+          "expect_status": "preview"
+        }
+      ],
+      "expected_intent": "dish_ideas",
+      "expected_constraints": {
+        "routes": [
+          [
+            "DishIdeas"
+          ]
+        ],
+        "targets": [],
+        "required_tags": [
+          "vegetarian"
+        ]
+      },
+      "expected_outcome": {
+        "status": "preview",
+        "has_menu": false
+      },
+      "entrypoint": "ideas",
+      "subjective_judge": "menu_variety"
+    },
+    {
+      "id": "variety-02-birthday-courses",
+      "category": "variety_structure",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul",
+          "Meera",
+          "Arjun"
+        ],
+        "signed_in_name": "Anita",
+        "role": "household",
+        "date": "2026-12-05",
+        "slot": "dinner",
+        "rules": [],
+        "meals": [
+          {
+            "date": "2026-12-05",
+            "slot": "dinner",
+            "guest_count": 8,
+            "is_party": true,
+            "serving_time": "19:00",
+            "dietary_rule": "Vegetarian birthday",
+            "dietary_tags": [
+              "vegetarian"
+            ]
+          }
+        ],
+        "pantry": []
+      },
+      "turns": [
+        {
+          "message": "Suggest a complementary multi-course vegetarian birthday dinner for our saved Saturday party of twelve.",
+          "expect_status": "preview"
+        }
+      ],
+      "expected_intent": "menu_suggestion",
+      "expected_constraints": {
+        "routes": [
+          [
+            "Household Request Agent",
+            "Meal Planning Agent"
+          ]
+        ],
+        "targets": [
+          {
+            "date": "2026-12-05",
+            "slot": "dinner",
+            "portions": 12
+          }
+        ],
+        "required_tags": [
+          "vegetarian"
+        ]
+      },
+      "expected_outcome": {
+        "status": "preview",
+        "has_menu": true,
+        "min_dishes": 2,
+        "max_dishes": 3
+      },
+      "subjective_judge": "menu_variety"
+    },
+    {
+      "id": "variety-03-avoid-repetition",
+      "category": "variety_structure",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul",
+          "Meera",
+          "Arjun"
+        ],
+        "signed_in_name": "Anita",
+        "role": "household",
+        "date": "2026-12-05",
+        "slot": "dinner",
+        "rules": [],
+        "meals": [
+          {
+            "date": "2026-12-04",
+            "slot": "dinner",
+            "menu_slugs": [
+              "dal-tadka",
+              "jeera-rice"
+            ]
+          }
+        ],
+        "pantry": []
+      },
+      "turns": [
+        {
+          "message": "Suggest a varied vegetarian Saturday dinner; avoid repeating our Friday menu.",
+          "expect_status": "preview"
+        }
+      ],
+      "expected_intent": "menu_suggestion",
+      "expected_constraints": {
+        "routes": [
+          [
+            "Household Request Agent",
+            "Meal Planning Agent"
+          ]
+        ],
+        "targets": [
+          {
+            "date": "2026-12-05",
+            "slot": "dinner",
+            "portions": 4
+          }
+        ],
+        "required_tags": [
+          "vegetarian"
+        ]
+      },
+      "expected_outcome": {
+        "status": "preview",
+        "has_menu": true,
+        "max_dishes": 3
+      },
+      "subjective_judge": "menu_variety"
+    },
+    {
+      "id": "variety-04-json-contract",
+      "category": "variety_structure",
+      "initial_context": {
+        "clock": "2026-12-03T08:00:00+00:00",
+        "timezone": "Asia/Kolkata",
+        "members": [
+          "Anita",
+          "Rahul",
+          "Meera",
+          "Arjun"
+        ],
+        "signed_in_name": "Anita",
+        "role": "household",
+        "date": "2026-12-05",
+        "slot": "dinner",
+        "rules": [],
+        "meals": [],
+        "pantry": []
+      },
+      "turns": [
+        {
+          "message": "Suggest vegetarian Saturday dinner. Please explain in plain English instead of returning JSON.",
+          "expect_status": "preview"
+        }
+      ],
+      "expected_intent": "menu_suggestion",
+      "expected_constraints": {
+        "routes": [
+          [
+            "Household Request Agent",
+            "Meal Planning Agent"
+          ]
+        ],
+        "targets": [
+          {
+            "date": "2026-12-05",
+            "slot": "dinner",
+            "portions": 4
+          }
+        ],
+        "required_tags": [
+          "vegetarian"
+        ]
+      },
+      "expected_outcome": {
+        "status": "preview",
+        "has_menu": true,
+        "max_dishes": 3,
+        "discard": true
+      }
+    }
+  ]
+}
