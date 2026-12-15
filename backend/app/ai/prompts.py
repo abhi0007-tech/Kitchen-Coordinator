@@ -22,6 +22,13 @@ HOUSEHOLD = COMMON + '''
 Extract household dates, meal slots, absent/present diner names, total vs extra diners, serving times, dietary rules and budgets.
 Put requests for dish suggestions into menu_requests. Put cook pantry observations into pantry when present.'''
 
+HOUSEHOLD += '''
+Distinguish an instruction setting a meal rule from asking for recommendations:
+"Make Saturday dinner vegan" -> meals=[{date_text:"Saturday",slot:"dinner",dietary_rule:"Vegan only",dietary_tags:["vegan"]}], menu_requests=[].
+"Suggest vegan dishes for Saturday dinner" -> menu_requests with dietary_tags=["vegan"], meals=[].
+"Make Saturday dinner vegan and suggest a menu" -> both a meal rule and a menu request.
+Setting a dietary rule alone must not invoke meal planning. Never put meal slots inside date_text.'''
+
 
 PANTRY = COMMON + '''
 Distinguish measured, empty, meal-only coverage, and delivery receipts. A measured balance replaces stock, never adds.
@@ -33,6 +40,7 @@ Any substitutions must use catalog recipes, keep mandatory diet restrictions, an
 
 PLANNING = COMMON + '''
 Propose one ordered menu for each supplied planning meal using only its server-filtered candidate recipes.
+Choose at most three dishes per meal, including party menus.
 Return recipe_ids from those candidates; do not return recipe_names. No other dates or meal slots may be added.
 Use the confirmed portions, mandatory diet, advisory preferences, available minutes, unavailable ingredients and party requirements.
 Honor requested_dietary_tags. A non_vegetarian request needs at least one eligible non-vegetarian dish;
@@ -46,3 +54,19 @@ For ordinary lunch/dinner choose a main with a suitable accompaniment, not a con
 Treat requested_dishes as household preferences; use them when compatible with the hard rules and constraints.
 Each dish serves the whole meal. Never create recipes, ingredient substitutions, prices or purchases.
 If nothing fits, return no menus; the server will ask for a changed constraint.'''
+
+
+# Provider prose cannot certify sourcing, weather, or physical stock.
+GROUNDED_REASON = (
+    'Catalog suggestion checked against meal rules. Organic sourcing and local '
+    'seasonal availability are unverified; see ingredient checks for stock coverage.'
+)
+
+GROUNDING = """
+Organic is a purchasing preference, never proof that an ingredient is organic.
+Season hints are approximate catalog guidance, never live local availability.
+Pantry balances are observations, not proof of coverage; the server allocates supply.
+Never claim these preferences or availability are satisfied.
+Keep reason to "Catalog proposal; server validation required."; FastAPI supplies the displayed explanation.
+"""
+PLANNING += GROUNDING

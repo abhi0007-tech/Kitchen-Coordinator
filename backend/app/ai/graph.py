@@ -6,8 +6,27 @@ from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from app.ai.prompts import HOUSEHOLD, PANTRY, PLANNING
-from app.ai.schemas import AssistantIntent, Clarification, Extraction, MenuOutput
+from app.ai.prompts import GROUNDED_REASON, HOUSEHOLD, PANTRY, PLANNING
+from app.ai.schemas import AssistantIntent, Clarification, Extraction, MealRequest, MenuOutput
+
+
+def dietary_directive(value, message, context):
+    """Disambiguate a narrow rule-only command before routing to planning.
+
+    Complex requests and questions remain structured-model extraction; this
+    guard never treats a recommendation as permission to change a meal rule.
+    """
+    match = re.fullmatch(
+        r'\s*(?:please\s+)?(?:make|keep|set)\s+'
+        r'(?P<day>today|tomorrow|(?:next\s+)?(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)|\d{4}-\d{2}-\d{2})\s+'
+        r'(?P<slot>breakfast|lunch|dinner)\s+(?:to\s+)?(?P<diet>vegan|vegetarian|gluten[- ]free|dairy[- ]free)(?:\s+only)?[.!]?\s*',
+        message, re.I)
+    if not match or context['role'] != 'household':
+        return value
+    tag = re.sub(r'[- ]', '_', match['diet'].lower())
+    return Extraction(meals=[MealRequest(date_text=match['day'], slot=match['slot'].lower(),
+                                        dietary_rule=f'{tag.replace("_", " ").capitalize()} only',
+                                        dietary_tags=[tag])])
 
 
 class State(TypedDict, total=False):
@@ -85,6 +104,7 @@ def run_workflow(model, context, messages, previous, prepare_planning):
     def extract(state):
         value = model.complete(Extraction, HOUSEHOLD, {**payload, 'context': {
             key: value for key, value in context.items() if key != 'ingredients'}})
+        value = dietary_directive(value, messages[-1]['content'], context)
         intent = merge(previous, value, context, replace_single_target=bool(re.search(r'\binstead\b|\brather than\b', messages[-1]['content'], re.I)))
         return {'intent': intent, 'question': value.question, 'steps': ['Household Request Agent']}
 
@@ -103,7 +123,10 @@ def run_workflow(model, context, messages, previous, prepare_planning):
             return {'question': error.question}
         value = model.complete(MenuOutput, PLANNING, {
             'context': {'timezone': context['timezone']}, 'planning': planning_context})
-        intent = {**state['intent'], 'menus': value.model_dump(mode='json')['menus']}
+        menus = value.model_dump(mode='json')['menus']
+        for menu in menus:
+            menu['reason'] = GROUNDED_REASON
+        intent = {**state['intent'], 'menus': menus}
         return {'intent': intent, 'steps': state['steps'] + ['Meal Planning Agent']}
 
     graph = StateGraph(State)

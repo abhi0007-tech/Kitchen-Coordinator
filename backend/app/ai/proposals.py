@@ -11,6 +11,7 @@ from fastapi.encoders import jsonable_encoder
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
+from app.ai.prompts import GROUNDED_REASON
 from app.ai.schemas import Clarification
 from app.ai.context import extraction_context, planning_context
 from app.core.auth import require_cook, require_household
@@ -255,7 +256,7 @@ class Resolver:
                 suggestion.recipe_ids = []
                 apply = True  # Both roles may confirm an explicit meal proposal.
                 operations['menus'].append({'date': key[0], 'slot': key[1], 'recipe_ids': [r['id'] for r in recipes],
-                                            'apply': apply, 'reason': suggestion.reason,
+                                            'apply': apply, 'reason': GROUNDED_REASON,
                                             'suggested': enrich_menu(self.projected[key], recipes, self.house.timezone)})
                 if apply:
                     self.project(key, recipes=recipes)

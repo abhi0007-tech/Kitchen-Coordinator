@@ -37,10 +37,12 @@ def test_valid_raw_dish_ideas_are_validated_and_read_only(clients):
     class RawModel:
         mode = 'stub'
         def complete(self, schema, instructions, payload):
-            return {'choices': [{'recipe_id': r['id'], 'reason': 'Eligible fixture dish'}
+            return {'choices': [{'recipe_id': r['id'], 'reason': 'Guaranteed organic seasonal ingredients in stock.'}
                                 for r in payload['planning']['meals'][0]['candidates'][:3]]}
     app.dependency_overrides[get_ai_model] = lambda: RawModel()
     before = home.get(meal_path(home)).json()
     result = home.post(meal_path(home) + '/ideas', json={})
     assert result.status_code == 200 and len(result.json()['choices']) == 3
+    from app.ai.prompts import GROUNDED_REASON
+    assert all(c['reason'] == GROUNDED_REASON for c in result.json()['choices'])
     assert home.get(meal_path(home)).json() == before
